@@ -1,0 +1,61 @@
+---
+import Layout from '../layouts/Layout.astro';
+---
+
+<Layout title="Privacy Policy - NostrBridge">
+  <div class="py-16 bg-brand-dark min-h-screen">
+    <div class="max-w-4xl mx-auto px-4 sm:px-6 lg:px-8">
+      <div class="space-y-4 mb-12 border-b border-brand-border/60 pb-8">
+        <a href="/" class="text-xs font-semibold text-brand-accent hover:underline flex items-center gap-1">
+          <span>&larr; Back to Home</span>
+        </a>
+        <h1 class="text-3xl sm:text-4xl font-extrabold text-white tracking-tight">
+          Privacy Policy
+        </h1>
+        <p class="text-xs text-slate-400 font-mono">
+          Last updated: July 22, 2026 &bull; Published by Workouse Studio
+        </p>
+      </div>
+
+      <div class="space-y-8 text-slate-300 text-xs sm:text-sm leading-relaxed">
+        <section class="space-y-3">
+          <h2 class="text-lg font-bold text-white">1. Core Privacy Philosophy</h2>
+          <p>
+            NostrBridge is engineered with a strict <strong>Sovereign Privacy First</strong> principle. We do not collect passwords, names, physical addresses, or email addresses. Authenticated access to the platform is handled exclusively via public key cryptographic standards (NIP-07 extension signing or NIP-46 Remote Bunker sockets).
+          </p>
+        </section>
+
+        <section class="space-y-3">
+          <h2 class="text-lg font-bold text-white">2. Data We Process & Retain</h2>
+          <ul class="list-disc list-inside space-y-2 pl-2 text-slate-400">
+            <li><strong class="text-slate-200">Public Keys (npub/pubkey):</strong> Stored in our Cloudflare D1 edge database to link rule configurations and Lightning credit balances.</li>
+            <li><strong class="text-slate-200">Webhook Rule Definitions:</strong> Liquid formatting templates, target relay URLs, and condition filter strings created by users.</li>
+            <li><strong class="text-slate-200">Execution Logs:</strong> Incoming HTTP POST body payloads and relay responses are logged for up to 30 days solely for user debugging and log inspection in the dashboard.</li>
+            <li><strong class="text-slate-200">Encrypted Signer Keys:</strong> If you opt for personal nsec signing, private keys are AES-256 encrypted at the edge with client-side derived keys and are never stored in plaintext.</li>
+          </ul>
+        </section>
+
+        <section class="space-y-3">
+          <h2 class="text-lg font-bold text-white">3. Third-Party Sharing</h2>
+          <p>
+            NostrBridge does not sell, rent, or trade any metadata or payload information. Transformed events are published strictly to the target Nostr relays explicitly specified in your rule configuration.
+          </p>
+        </section>
+
+        <section class="space-y-3">
+          <h2 class="text-lg font-bold text-white">4. Open Source Transparency</h2>
+          <p>
+            NostrBridge software source code is published openly by Workouse at <a href="https://github.com/workouse" target="_blank" rel="noopener noreferrer" class="text-brand-accent hover:underline">github.com/workouse</a> for full public verification and independent security auditing.
+          </p>
+        </section>
+
+        <section class="space-y-3 border-t border-brand-border/40 pt-6">
+          <h2 class="text-lg font-bold text-white">5. Contact Information</h2>
+          <p class="text-slate-400">
+            For privacy inquiries or technical questions regarding data processing, contact Workouse at <a href="https://workouse.com" target="_blank" rel="noopener noreferrer" class="text-brand-accent hover:underline">workouse.com</a>.
+          </p>
+        </section>
+      </div>
+    </div>
+  </div>
+</Layout>

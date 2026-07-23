@@ -1,0 +1,103 @@
+---
+import DocLayout from '../../layouts/DocLayout.astro';
+---
+
+<DocLayout title="RSS & Custom Webhooks Guide - NostrBridge" currentPath="/docs/rss-custom">
+  <article class="space-y-8">
+    <div>
+      <div class="inline-flex items-center gap-2 px-3 py-1 rounded-full bg-emerald-500/10 border border-emerald-500/20 text-xs font-semibold text-emerald-400 mb-3">
+        <span>Custom HTTP & Aggregator Integration</span>
+      </div>
+      <h1 class="text-3xl font-extrabold text-white tracking-tight">
+        RSS Feeds & Custom HTTP Webhooks Guide
+      </h1>
+      <p class="mt-2 text-slate-400 text-sm leading-relaxed">
+        Connect RSS feed aggregators, Zapier, Make.com, IFTTT, or custom microservices to publish Nostr events automatically.
+      </p>
+
+      <!-- Provider Web Links Box -->
+      <div class="mt-4 p-4 rounded-xl bg-brand-card/80 border border-brand-border/60 flex flex-col sm:flex-row items-start sm:items-center justify-between gap-3 text-xs">
+        <div class="space-y-1">
+          <div class="font-bold text-white flex items-center gap-2">
+            <span>🔌 Provider Webhook Documentation & Tools</span>
+          </div>
+          <p class="text-slate-400">Documentation for popular automation platforms and web standards.</p>
+        </div>
+        <div class="flex flex-wrap items-center gap-2">
+          <a
+            href="https://zapier.com/apps/webhook/integrations"
+            target="_blank"
+            rel="noopener noreferrer"
+            class="px-3 py-1 rounded-lg bg-brand-dark border border-brand-border hover:border-brand-accent text-brand-accent hover:underline font-semibold"
+          >
+            Zapier Webhooks &rarr;
+          </a>
+          <a
+            href="https://www.make.com/en/help/tools/webhooks"
+            target="_blank"
+            rel="noopener noreferrer"
+            class="px-3 py-1 rounded-lg bg-brand-dark border border-brand-border hover:border-brand-accent text-purple-400 hover:underline font-semibold"
+          >
+            Make Webhooks &rarr;
+          </a>
+          <a
+            href="https://ifttt.com/maker_webhooks"
+            target="_blank"
+            rel="noopener noreferrer"
+            class="px-3 py-1 rounded-lg bg-brand-dark border border-brand-border hover:border-brand-accent text-blue-400 hover:underline font-semibold"
+          >
+            IFTTT Webhooks &rarr;
+          </a>
+        </div>
+      </div>
+    </div>
+
+    <!-- Section 1: Custom JSON -->
+    <div class="space-y-3">
+      <h2 class="text-lg font-bold text-white flex items-center gap-2">
+        <span class="w-6 h-6 rounded-full bg-brand-accent text-white flex items-center justify-center text-xs font-bold">1</span>
+        <span>Custom HTTP POST Payload Format</span>
+      </h2>
+      <p class="text-xs text-slate-300">
+        You can send any valid JSON payload via HTTP POST to your NostrBridge endpoint URL:
+      </p>
+      <pre class="p-4 rounded-xl bg-brand-dark/90 text-xs font-mono text-slate-200 border border-brand-border/40 overflow-x-auto">
+curl -X POST https://api.bridge.workouse.com/v1/wh/YOUR_RULE_ID \
+  -H "Content-Type: application/json" \
+  -d '&#123;
+    "title": "New Blog Post",
+    "summary": "Exploring decentralized social protocols.",
+    "url": "https://example.com/post/123",
+    "author": "Alice"
+  &#125;'
+      </pre>
+    </div>
+
+    <!-- Section 2: JSONPath Extraction -->
+    <div class="space-y-3">
+      <h2 class="text-lg font-bold text-white flex items-center gap-2">
+        <span class="w-6 h-6 rounded-full bg-brand-accent text-white flex items-center justify-center text-xs font-bold">2</span>
+        <span>JSONPath Field Extraction</span>
+      </h2>
+      <p class="text-xs text-slate-300">
+        Access deeply nested fields using standard dot notation or brackets in your Liquid template:
+      </p>
+      <ul class="list-disc list-inside text-xs text-slate-400 space-y-1 pl-2 font-mono">
+        <li><code>payload.title</code> ➔ Top-level string</li>
+        <li><code>payload.data.items[0].link</code> ➔ Array item extraction</li>
+        <li><code>payload.author | default: "Anonymous"</code> ➔ Fallback filter</li>
+      </ul>
+    </div>
+
+    <!-- Section 3: RSS Bridge -->
+    <div class="space-y-3">
+      <h2 class="text-lg font-bold text-white flex items-center gap-2">
+        <span class="w-6 h-6 rounded-full bg-brand-accent text-white flex items-center justify-center text-xs font-bold">3</span>
+        <span>Connecting RSS to Webhook Services</span>
+      </h2>
+      <p class="text-xs text-slate-300 leading-relaxed">
+        Use RSS monitoring tools or aggregators like <a href="https://ifttt.com" target="_blank" rel="noopener noreferrer" class="text-brand-accent hover:underline font-semibold">IFTTT</a>, <a href="https://zapier.com" target="_blank" rel="noopener noreferrer" class="text-brand-accent hover:underline font-semibold">Zapier</a>, or <a href="https://www.make.com" target="_blank" rel="noopener noreferrer" class="text-brand-accent hover:underline font-semibold">Make.com</a> to automatically forward RSS item feeds complying with <a href="https://validator.w3.org/feed/docs/rss2.html" target="_blank" rel="noopener noreferrer" class="text-brand-accent hover:underline">W3C RSS 2.0 Specs</a> directly to your NostrBridge rule endpoint URL.
+      </p>
+    </div>
+  </article>
+</DocLayout>

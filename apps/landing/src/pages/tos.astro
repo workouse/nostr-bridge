@@ -1,0 +1,60 @@
+---
+import Layout from '../layouts/Layout.astro';
+---
+
+<Layout title="Terms of Service - NostrBridge">
+  <div class="py-16 bg-brand-dark min-h-screen">
+    <div class="max-w-4xl mx-auto px-4 sm:px-6 lg:px-8">
+      <div class="space-y-4 mb-12 border-b border-brand-border/60 pb-8">
+        <a href="/" class="text-xs font-semibold text-brand-accent hover:underline flex items-center gap-1">
+          <span>&larr; Back to Home</span>
+        </a>
+        <h1 class="text-3xl sm:text-4xl font-extrabold text-white tracking-tight">
+          Terms of Service
+        </h1>
+        <p class="text-xs text-slate-400 font-mono">
+          Last updated: July 22, 2026 &bull; Published by Workouse Studio
+        </p>
+      </div>
+
+      <div class="space-y-8 text-slate-300 text-xs sm:text-sm leading-relaxed">
+        <section class="space-y-3">
+          <h2 class="text-lg font-bold text-white">1. Service Acceptance</h2>
+          <p>
+            By accessing NostrBridge or connecting your Nostr public key to our API endpoints, you agree to comply with these Terms of Service. NostrBridge is operated by Workouse (<a href="https://workouse.com" target="_blank" rel="noopener noreferrer" class="text-brand-accent hover:underline">workouse.com</a>).
+          </p>
+        </section>
+
+        <section class="space-y-3">
+          <h2 class="text-lg font-bold text-white">2. Credit Billing & Lightning Payments (NIP-57)</h2>
+          <ul class="list-disc list-inside space-y-2 pl-2 text-slate-400">
+            <li><strong class="text-slate-200">Pay-As-You-Go:</strong> Webhook executions deduct credits from your account balance (1 credit = 1 webhook execution).</li>
+            <li><strong class="text-slate-200">Non-Refundable:</strong> Lightning Zap payments settled on Bitcoin LNURL are final and non-refundable once credited to your public key.</li>
+            <li><strong class="text-slate-200">Zero Balance Behavior:</strong> If your credit balance reaches zero, incoming webhook calls will return HTTP 402 Payment Required and execution will pause until topped up.</li>
+          </ul>
+        </section>
+
+        <section class="space-y-3">
+          <h2 class="text-lg font-bold text-white">3. Acceptable Use Policy</h2>
+          <p>
+            You agree not to use NostrBridge for distributing illegal material, malicious automated spamming of public relays, or launching Denial of Service attacks against third-party endpoints. Workouse reserves the right to suspend API access for abusive key pairs.
+          </p>
+        </section>
+
+        <section class="space-y-3">
+          <h2 class="text-lg font-bold text-white">4. Relay Delivery Disclaimer</h2>
+          <p>
+            NostrBridge formats, signs, and broadcasts events to specified Nostr relays via edge WebSockets. Because Nostr relays are independently operated decentralized servers, NostrBridge cannot guarantee that target relays will accept or retain every broadcasted event.
+          </p>
+        </section>
+
+        <section class="space-y-3 border-t border-brand-border/40 pt-6">
+          <h2 class="text-lg font-bold text-white">5. Governing Law & Open Source</h2>
+          <p class="text-slate-400">
+            These terms are governed by standard software licensing agreements. The source code is available at <a href="https://github.com/workouse" target="_blank" rel="noopener noreferrer" class="text-brand-accent hover:underline">github.com/workouse</a>.
+          </p>
+        </section>
+      </div>
+    </div>
+  </div>
+</Layout>

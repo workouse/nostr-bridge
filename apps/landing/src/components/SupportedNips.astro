@@ -1,0 +1,92 @@
+---
+const nips = [
+  {
+    nip: 'NIP-01',
+    title: 'Basic Protocol & Schemas',
+    description: 'Standard event formatting, cryptographic Schnorr signatures, and WebSocket relay protocol communication.',
+    category: 'Core Standard',
+    badgeColor: 'bg-emerald-500/10 text-emerald-400 border-emerald-500/20',
+  },
+  {
+    nip: 'NIP-07',
+    title: 'Web Extension Signer',
+    description: 'Seamless browser-extension authentication using Alby, nos2x, or Flamingo without exposing private keys.',
+    category: 'Authentication',
+    badgeColor: 'bg-purple-500/10 text-purple-400 border-purple-500/20',
+  },
+  {
+    nip: 'NIP-19',
+    title: 'bech32 Entity Format',
+    description: 'Support for human-readable entity identifiers including npub, nprofile, note, nevent, and naddr.',
+    category: 'Encoding',
+    badgeColor: 'bg-blue-500/10 text-blue-400 border-blue-500/20',
+  },
+  {
+    nip: 'NIP-46',
+    title: 'Remote Signer (Bunker)',
+    description: 'Delegate event signing to remote hardware or cloud bunkers securely over Nostr Connect sockets.',
+    category: 'Key Security',
+    badgeColor: 'bg-amber-500/10 text-amber-400 border-amber-500/20',
+  },
+  {
+    nip: 'NIP-57',
+    title: 'Lightning Zaps Billing',
+    description: 'Automated LNURL payment verification and instant credit top-up via verified Lightning Zap receipts.',
+    category: 'Monetization',
+    badgeColor: 'bg-yellow-500/10 text-yellow-400 border-yellow-500/20',
+  },
+  {
+    nip: 'NIP-89',
+    title: 'App Handler Recommendations',
+    description: 'Interoperable client metadata tagging for webhook bot identity and event classification.',
+    category: 'Interoperability',
+    badgeColor: 'bg-pink-500/10 text-pink-400 border-pink-500/20',
+  },
+  {
+    nip: 'NIP-98',
+    title: 'HTTP Auth Headers',
+    description: 'Cryptographically gated REST API management requiring base64 signed HTTP authorization events (Kind 27235).',
+    category: 'API Security',
+    badgeColor: 'bg-indigo-500/10 text-indigo-400 border-indigo-500/20',
+  },
+];
+---
+
+<section id="nips" class="py-24 bg-brand-dark relative overflow-hidden border-t border-brand-border/60">
+  <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 relative z-10">
+    <div class="text-center max-w-3xl mx-auto mb-16 space-y-4">
+      <div class="inline-flex items-center gap-2 px-3 py-1 rounded-full bg-brand-accent/10 border border-brand-accent/20 text-xs font-semibold text-brand-accent">
+        <span>Protocol Standards Compliance</span>
+      </div>
+      <h2 class="text-3xl sm:text-4xl font-extrabold text-white tracking-tight">
+        Supported NIP Specifications
+      </h2>
+      <p class="text-slate-400 text-sm sm:text-base leading-relaxed">
+        NostrBridge is built strictly to official Nostr Implementation Possibilities (NIPs) ensuring full interoperability with all clients, relays, and wallets.
+      </p>
+    </div>
+
+    <div class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6">
+      {nips.map((item) => (
+        <div class="glass-panel p-6 rounded-2xl border border-brand-border/80 hover:border-brand-accent/50 transition-all hover:-translate-y-1 group">
+          <div class="flex items-center justify-between mb-4">
+            <span class="text-lg font-extrabold font-mono text-brand-accent bg-brand-card px-3 py-1 rounded-xl border border-brand-border/60">
+              {item.nip}
+            </span>
+            <span class={`text-[10px] font-mono uppercase tracking-wider px-2.5 py-0.5 rounded-full border ${item.badgeColor}`}>
+              {item.category}
+            </span>
+          </div>
+
+          <h3 class="font-bold text-white text-base mb-2 group-hover:text-brand-accent transition-colors">
+            {item.title}
+          </h3>
+
+          <p class="text-xs text-slate-400 leading-relaxed">
+            {item.description}
+          </p>
+        </div>
+      ))}
+    </div>
+  </div>
+</section>

@@ -1,0 +1,82 @@
+---
+import DocLayout from '../../layouts/DocLayout.astro';
+---
+
+<DocLayout title="Bitbucket Webhook Integration Guide - NostrBridge" currentPath="/docs/bitbucket-webhooks">
+  <article class="space-y-8">
+    <div>
+      <div class="inline-flex items-center gap-2 px-3 py-1 rounded-full bg-blue-500/10 border border-blue-500/20 text-xs font-semibold text-blue-400 mb-3">
+        <span>Developer Tools Integration</span>
+      </div>
+      <h1 class="text-3xl font-extrabold text-white tracking-tight">
+        Bitbucket Repository & PR Guide
+      </h1>
+      <p class="mt-2 text-slate-400 text-sm leading-relaxed">
+        Automatically announce Bitbucket pull request approvals, repository commits, and issue updates to Nostr.
+      </p>
+
+      <!-- Provider Web Links Box -->
+      <div class="mt-4 p-4 rounded-xl bg-brand-card/80 border border-brand-border/60 flex flex-col sm:flex-row items-start sm:items-center justify-between gap-3 text-xs">
+        <div class="space-y-1">
+          <div class="font-bold text-white flex items-center gap-2">
+            <span>🪣 Bitbucket Official Resources & Documentation</span>
+          </div>
+          <p class="text-slate-400">Atlassian Bitbucket webhook configuration guides and API docs.</p>
+        </div>
+        <div class="flex items-center gap-2">
+          <a
+            href="https://bitbucket.org"
+            target="_blank"
+            rel="noopener noreferrer"
+            class="px-3 py-1.5 rounded-lg bg-brand-dark border border-brand-border hover:border-brand-accent text-blue-400 hover:underline font-semibold"
+          >
+            Bitbucket Website &rarr;
+          </a>
+          <a
+            href="https://support.atlassian.com/bitbucket-cloud/docs/manage-webhooks/"
+            target="_blank"
+            rel="noopener noreferrer"
+            class="px-3 py-1.5 rounded-lg bg-brand-dark border border-brand-border hover:border-slate-400 text-slate-300 hover:underline font-semibold"
+          >
+            Bitbucket Webhook Docs &rarr;
+          </a>
+        </div>
+      </div>
+    </div>
+
+    <!-- Step 1 -->
+    <div class="space-y-3">
+      <h2 class="text-lg font-bold text-white flex items-center gap-2">
+        <span class="w-6 h-6 rounded-full bg-brand-accent text-white flex items-center justify-center text-xs font-bold">1</span>
+        <span>Configure Bitbucket Rule</span>
+      </h2>
+      <p class="text-xs text-slate-300">
+        In NostrBridge Dashboard, select Bitbucket and set your secret token matched against <code>X-Hook-Secret</code>.
+      </p>
+    </div>
+
+    <!-- Step 2 -->
+    <div class="space-y-3">
+      <h2 class="text-lg font-bold text-white flex items-center gap-2">
+        <span class="w-6 h-6 rounded-full bg-brand-accent text-white flex items-center justify-center text-xs font-bold">2</span>
+        <span>Liquid Template Mapping</span>
+      </h2>
+      <pre class="p-4 rounded-xl bg-brand-dark/90 text-xs font-mono text-emerald-300 border border-brand-border/40 overflow-x-auto">
+🔀 Bitbucket PR Opened: &#123;&#123; payload.pullrequest.title &#125;&#125; by &#123;&#123; payload.actor.display_name &#125;&#125; in &#123;&#123; payload.repository.name &#125;&#125;
+
+Link: &#123;&#123; payload.pullrequest.links.html.href &#125;&#125;
+      </pre>
+    </div>
+
+    <!-- Step 3 -->
+    <div class="space-y-3">
+      <h2 class="text-lg font-bold text-white flex items-center gap-2">
+        <span class="w-6 h-6 rounded-full bg-brand-accent text-white flex items-center justify-center text-xs font-bold">3</span>
+        <span>Register Webhook in Bitbucket</span>
+      </h2>
+      <p class="text-xs text-slate-300">
+        Navigate to repository ➔ <strong>Repository settings</strong> ➔ <strong>Webhooks</strong> ➔ <strong>Add webhook</strong> on <a href="https://bitbucket.org" target="_blank" rel="noopener noreferrer" class="text-brand-accent hover:underline">Bitbucket</a>.
+      </p>
+    </div>
+  </article>
+</DocLayout>

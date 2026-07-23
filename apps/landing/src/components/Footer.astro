@@ -1,0 +1,91 @@
+---
+const currentYear = new Date().getFullYear();
+---
+
+<footer class="bg-brand-dark border-t border-brand-border/60 py-12 text-slate-400 text-sm">
+  <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
+    <div class="grid grid-cols-1 md:grid-cols-5 gap-8 mb-12">
+      <!-- Col 1: Brand & Studio info -->
+      <div class="space-y-4 md:col-span-2">
+        <div class="flex items-center gap-3">
+          <div class="w-8 h-8 rounded-lg bg-brand-accent flex items-center justify-center font-bold text-white shadow-md shadow-brand-accent/20">
+            ⚡
+          </div>
+          <span class="font-extrabold text-white text-lg">NostrBridge</span>
+        </div>
+        <p class="text-xs text-slate-400 leading-relaxed max-w-sm">
+          High-performance, edge-based engine bridging HTTP webhooks to Nostr event relays with custom mapping & NIP-57 Lightning billing. Developed by <a href="https://workouse.com" target="_blank" rel="noopener noreferrer" class="text-white hover:text-brand-accent transition-colors font-semibold">Workouse Studio</a>.
+        </p>
+        <div class="text-xs text-slate-500 space-y-1">
+          <div>
+            <span>LNURL Address: </span>
+            <code class="text-brand-accent bg-brand-card px-1.5 py-0.5 rounded border border-brand-border/40 font-mono">
+              delirehberi@emre.xyz
+            </code>
+          </div>
+          <div>
+            <span>GitHub Org: </span>
+            <a href="https://github.com/workouse" target="_blank" rel="noopener noreferrer" class="text-slate-300 hover:text-brand-accent font-mono hover:underline">
+              github.com/workouse
+            </a>
+          </div>
+        </div>
+      </div>
+
+      <!-- Col 2: Product & Studio -->
+      <div>
+        <h4 class="font-semibold text-white mb-3 text-xs uppercase tracking-wider">Product & Studio</h4>
+        <ul class="space-y-2 text-xs">
+          <li><a href="/#features" class="hover:text-white transition-colors">Features</a></li>
+          <li><a href="/#nips" class="hover:text-white transition-colors">Supported NIPs</a></li>
+          <li><a href="/#kinds" class="hover:text-white transition-colors">Note Kinds</a></li>
+          <li><a href="/#about" class="hover:text-white transition-colors">Who We Are</a></li>
+          <li><a href="https://workouse.com" target="_blank" rel="noopener noreferrer" class="hover:text-white transition-colors">Workouse Studio &rarr;</a></li>
+          <li><a href="https://app.bridge.workouse.com" class="hover:text-white transition-colors">Client Dashboard</a></li>
+        </ul>
+      </div>
+
+      <!-- Col 3: Developer Docs -->
+      <div>
+        <h4 class="font-semibold text-white mb-3 text-xs uppercase tracking-wider">Developer Guides</h4>
+        <ul class="space-y-2 text-xs">
+          <li><a href="/docs/github-webhooks" class="hover:text-white transition-colors">GitHub Webhooks Guide</a></li>
+          <li><a href="/docs/stripe-webhooks" class="hover:text-white transition-colors">Stripe Webhooks Guide</a></li>
+          <li><a href="/docs/rss-custom" class="hover:text-white transition-colors">RSS & Custom Webhooks</a></li>
+          <li><a href="/docs/execution-logs" class="hover:text-white transition-colors">Execution Logs Guide</a></li>
+          <li><a href="/docs/user-profile" class="hover:text-white transition-colors">User Profile & Relays</a></li>
+          <li><a href="/docs/buying-credits" class="hover:text-white transition-colors">How to Buy Credits</a></li>
+          <li><a href="/docs/api-reference" class="hover:text-white transition-colors">NIP-98 API Reference</a></li>
+        </ul>
+      </div>
+
+      <!-- Col 4: Legal & Standards -->
+      <div>
+        <h4 class="font-semibold text-white mb-3 text-xs uppercase tracking-wider">Legal & Compliance</h4>
+        <ul class="space-y-2 text-xs">
+          <li><a href="/privacy" class="hover:text-white transition-colors">Privacy Policy</a></li>
+          <li><a href="/tos" class="hover:text-white transition-colors">Terms of Service</a></li>
+          <li><a href="/#faq" class="hover:text-white transition-colors">FAQ</a></li>
+          <li class="pt-2 flex items-center gap-2">
+            <span class="w-2 h-2 rounded-full bg-brand-success"></span>
+            <span>NIP-01 / NIP-98 Verified</span>
+          </li>
+          <li class="flex items-center gap-2">
+            <span class="w-2 h-2 rounded-full bg-brand-accent"></span>
+            <span>NIP-57 Lightning Zap</span>
+          </li>
+        </ul>
+      </div>
+    </div>
+
+    <div class="pt-8 border-t border-brand-border/40 flex flex-col sm:flex-row items-center justify-between gap-4 text-xs text-slate-500">
+      <p>&copy; {currentYear} NostrBridge &bull; Crafted by <a href="https://workouse.com" target="_blank" rel="noopener noreferrer" class="text-slate-400 hover:text-white underline">Workouse</a> on Cloudflare Edge.</p>
+      <div class="flex items-center gap-6">
+        <a href="/privacy" class="hover:text-slate-300 transition-colors">Privacy</a>
+        <a href="/tos" class="hover:text-slate-300 transition-colors">Terms</a>
+        <a href="/docs" class="hover:text-slate-300 transition-colors">Documentation</a>
+        <a href="https://github.com/workouse" target="_blank" rel="noopener noreferrer" class="hover:text-slate-300 transition-colors">GitHub</a>
+      </div>
+    </div>
+  </div>
+</footer>

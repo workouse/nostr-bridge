@@ -1,0 +1,94 @@
+---
+import DocLayout from '../../layouts/DocLayout.astro';
+---
+
+<DocLayout title="Stripe Webhook Integration Guide - NostrBridge" currentPath="/docs/stripe-webhooks">
+  <article class="space-y-8">
+    <div>
+      <div class="inline-flex items-center gap-2 px-3 py-1 rounded-full bg-purple-500/10 border border-purple-500/20 text-xs font-semibold text-purple-400 mb-3">
+        <span>Official Stripe Integration</span>
+      </div>
+      <h1 class="text-3xl font-extrabold text-white tracking-tight">
+        Stripe Payment Webhook Integration Guide
+      </h1>
+      <p class="mt-2 text-slate-400 text-sm leading-relaxed">
+        Learn how to broadcast payment confirmations, subscription updates, and sales milestones directly to Nostr relays.
+      </p>
+
+      <!-- Provider Web Links Box -->
+      <div class="mt-4 p-4 rounded-xl bg-brand-card/80 border border-brand-border/60 flex flex-col sm:flex-row items-start sm:items-center justify-between gap-3 text-xs">
+        <div class="space-y-1">
+          <div class="font-bold text-white flex items-center gap-2">
+            <span>💳 Stripe Official Resources & Documentation</span>
+          </div>
+          <p class="text-slate-400">Explore official Stripe webhooks documentation and event type references.</p>
+        </div>
+        <div class="flex items-center gap-2">
+          <a
+            href="https://docs.stripe.com/webhooks"
+            target="_blank"
+            rel="noopener noreferrer"
+            class="px-3 py-1.5 rounded-lg bg-brand-dark border border-brand-border hover:border-brand-accent text-brand-accent hover:underline font-semibold"
+          >
+            Stripe Webhook Docs &rarr;
+          </a>
+          <a
+            href="https://stripe.com/docs/api/events/types"
+            target="_blank"
+            rel="noopener noreferrer"
+            class="px-3 py-1.5 rounded-lg bg-brand-dark border border-brand-border hover:border-slate-400 text-slate-300 hover:underline font-semibold"
+          >
+            Event Types &rarr;
+          </a>
+        </div>
+      </div>
+    </div>
+
+    <!-- Step 1 -->
+    <div class="space-y-3">
+      <h2 class="text-lg font-bold text-white flex items-center gap-2">
+        <span class="w-6 h-6 rounded-full bg-brand-accent text-white flex items-center justify-center text-xs font-bold">1</span>
+        <span>Define Stripe Rule Parameters</span>
+      </h2>
+      <p class="text-xs text-slate-300">
+        Create a rule configured for Stripe intake in your NostrBridge dashboard:
+      </p>
+      <ul class="list-disc list-inside text-xs text-slate-400 space-y-1 pl-2">
+        <li><strong>Rule Name:</strong> <code>Stripe Sales Bot</code></li>
+        <li><strong>Provider:</strong> <code>Stripe (stripe.com)</code></li>
+        <li><strong>Condition Filter:</strong> <code>type == "charge.succeeded"</code></li>
+        <li><strong>Target Relays:</strong> <code>wss://relay.damus.io</code>, <code>wss://nos.lol</code></li>
+      </ul>
+    </div>
+
+    <!-- Step 2 -->
+    <div class="space-y-3">
+      <h2 class="text-lg font-bold text-white flex items-center gap-2">
+        <span class="w-6 h-6 rounded-full bg-brand-accent text-white flex items-center justify-center text-xs font-bold">2</span>
+        <span>Liquid Template & Tags Mapping</span>
+      </h2>
+      <p class="text-xs text-slate-300">
+        Set your template to convert raw Stripe amount cents into standard currency display:
+      </p>
+      <pre class="p-4 rounded-xl bg-brand-dark/90 text-xs font-mono text-emerald-300 border border-brand-border/40 overflow-x-auto">
+⚡ Payment Received: $&#123;&#123; payload.data.object.amount / 100 &#125;&#125; &#123;&#123; payload.data.object.currency | uppercase &#125;&#125;
+
+Description: &#123;&#123; payload.data.object.description &#125;&#125;
+      </pre>
+    </div>
+
+    <!-- Step 3 -->
+    <div class="space-y-3">
+      <h2 class="text-lg font-bold text-white flex items-center gap-2">
+        <span class="w-6 h-6 rounded-full bg-brand-accent text-white flex items-center justify-center text-xs font-bold">3</span>
+        <span>Register Webhook in Stripe Dashboard</span>
+      </h2>
+      <ol class="list-decimal list-inside text-xs text-slate-300 space-y-2 pl-2">
+        <li>Open <a href="https://dashboard.stripe.com" target="_blank" rel="noopener noreferrer" class="text-brand-accent hover:underline">Stripe Dashboard</a> ➔ <strong>Developers</strong> ➔ <strong>Webhooks</strong>.</li>
+        <li>Click <strong>Add endpoint</strong> and enter your NostrBridge rule URL: <code>https://api.bridge.workouse.com/v1/wh/YOUR_RULE_ID</code></li>
+        <li>Select event type: <code>charge.succeeded</code> or <code>customer.subscription.created</code>.</li>
+        <li>Save changes.</li>
+      </ol>
+    </div>
+  </article>
+</DocLayout>

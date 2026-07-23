@@ -1,0 +1,192 @@
+---
+import DocLayout from '../../layouts/DocLayout.astro';
+
+const providerCards = [
+  {
+    title: 'GitHub Webhooks',
+    icon: '🐙',
+    desc: 'Releases, tags, stars, and PR events.',
+    href: '/docs/github-webhooks',
+    external: 'https://docs.github.com/webhooks',
+    extLabel: 'github.com',
+  },
+  {
+    title: 'GitLab Webhooks',
+    icon: '🦊',
+    desc: 'Project pushes, merge requests, and pipelines.',
+    href: '/docs/gitlab-webhooks',
+    external: 'https://docs.gitlab.com',
+    extLabel: 'gitlab.com',
+  },
+  {
+    title: 'Bitbucket Webhooks',
+    icon: '🪣',
+    desc: 'Repository pushes, PRs, and issues.',
+    href: '/docs/bitbucket-webhooks',
+    external: 'https://bitbucket.org',
+    extLabel: 'bitbucket.org',
+  },
+  {
+    title: 'Stripe Webhooks',
+    icon: '💳',
+    desc: 'Payment confirmations and subscriptions.',
+    href: '/docs/stripe-webhooks',
+    external: 'https://docs.stripe.com/webhooks',
+    extLabel: 'stripe.com',
+  },
+  {
+    title: 'Shopify Webhooks',
+    icon: '🛍️',
+    desc: 'Store order placement and product events.',
+    href: '/docs/shopify-webhooks',
+    external: 'https://shopify.dev',
+    extLabel: 'shopify.com',
+  },
+  {
+    title: 'Discord Webhooks',
+    icon: '💬',
+    desc: 'Server announcements and bot events.',
+    href: '/docs/discord-webhooks',
+    external: 'https://discord.com/developers/docs',
+    extLabel: 'discord.com',
+  },
+  {
+    title: 'Telegram Bot API',
+    icon: '✈️',
+    desc: 'Channel broadcasts and bot updates.',
+    href: '/docs/telegram-webhooks',
+    external: 'https://core.telegram.org/bots/api',
+    extLabel: 'telegram.org',
+  },
+  {
+    title: 'Twitch EventSub',
+    icon: '👾',
+    desc: 'Stream going live alerts and followers.',
+    href: '/docs/twitch-webhooks',
+    external: 'https://dev.twitch.tv/docs/eventsub/',
+    extLabel: 'twitch.tv',
+  },
+  {
+    title: 'Plex, Trakt, Spotify, Servarr',
+    icon: '🍿',
+    desc: 'Media scrobbles, music, and downloads.',
+    href: '/docs/media-webhooks',
+    external: 'https://plex.tv',
+    extLabel: 'plex.tv & spotify',
+  },
+  {
+    title: 'Home Assistant & CI/CD Ops',
+    icon: '🏠',
+    desc: 'Smart home sensors and build alerts.',
+    href: '/docs/ops-webhooks',
+    external: 'https://home-assistant.io',
+    extLabel: 'home-assistant.io',
+  },
+  {
+    title: 'RSS & Custom HTTP Webhooks',
+    icon: '📰',
+    desc: 'Zapier, Make.com, IFTTT, and RSS feeds.',
+    href: '/docs/rss-custom',
+    external: 'https://zapier.com',
+    extLabel: 'zapier & IFTTT',
+  },
+  {
+    title: 'Execution Logs & Debugging',
+    icon: '📊',
+    desc: 'Payload inspection, status, and relay breakdown.',
+    href: '/docs/execution-logs',
+  },
+  {
+    title: 'User Profile & Relays',
+    icon: '👤',
+    desc: 'NIP-07/NIP-46 identity, relays, and NIP-98 tokens.',
+    href: '/docs/user-profile',
+  },
+  {
+    title: 'How to Buy Credits (NIP-57)',
+    icon: '⚡',
+    desc: 'Instant Lightning Zap invoice payments via WebLN.',
+    href: '/docs/buying-credits',
+  },
+  {
+    title: 'API & NIP-98 Reference',
+    icon: '🔑',
+    desc: 'REST API endpoints, auth headers, and Zap specs.',
+    href: '/docs/api-reference',
+  },
+];
+---
+
+<DocLayout title="Documentation Overview - NostrBridge" currentPath="/docs">
+  <div class="space-y-8">
+    <div>
+      <div class="inline-flex items-center gap-2 px-3 py-1 rounded-full bg-brand-accent/10 border border-brand-accent/20 text-xs font-semibold text-brand-accent mb-3">
+        <span>NostrBridge Developer Hub</span>
+      </div>
+      <h1 class="text-3xl sm:text-4xl font-extrabold text-white tracking-tight">
+        Documentation & Webhook Integration Guides
+      </h1>
+      <p class="mt-2 text-slate-400 text-base leading-relaxed">
+        Comprehensive developer documentation for all 14+ supported webhook providers, NIP specifications, execution logs, and Lightning credit management.
+      </p>
+    </div>
+
+    <!-- Provider Matrix Cards Grid -->
+    <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-6">
+      {providerCards.map((card) => (
+        <div class="p-5 rounded-xl bg-brand-card/80 border border-brand-border/60 hover:border-brand-accent transition-all hover:-translate-y-0.5 group flex flex-col justify-between">
+          <div>
+            <div class="flex items-center justify-between mb-2">
+              <span class="text-2xl">{card.icon}</span>
+              {card.extLabel && (
+                <a
+                  href={card.external}
+                  target="_blank"
+                  rel="noopener noreferrer"
+                  class="text-[10px] font-mono px-2 py-0.5 rounded bg-brand-dark text-slate-400 border border-brand-border/40 hover:text-brand-accent hover:border-brand-accent transition-colors"
+                >
+                  {card.extLabel} &rarr;
+                </a>
+              )}
+            </div>
+            <h3 class="font-bold text-white text-base group-hover:text-brand-accent transition-colors">
+              <a href={card.href}>{card.title}</a>
+            </h3>
+            <p class="mt-1 text-xs text-slate-400 leading-relaxed">
+              {card.desc}
+            </p>
+          </div>
+
+          <div class="mt-4 pt-3 border-t border-brand-border/40">
+            <a href={card.href} class="text-xs font-semibold text-brand-accent group-hover:underline flex items-center gap-1">
+              <span>Read Guide</span>
+              <span>&rarr;</span>
+            </a>
+          </div>
+        </div>
+      ))}
+    </div>
+
+    <!-- Core Concepts section -->
+    <div class="pt-8 border-t border-brand-border/60 space-y-4">
+      <h2 class="text-xl font-bold text-white">Core Architectural Concepts</h2>
+      
+      <div class="space-y-3 text-xs text-slate-300">
+        <div class="p-4 rounded-xl bg-brand-card/50 border border-brand-border/40 space-y-1">
+          <span class="font-bold text-brand-accent">1. Webhook Intake Endpoint (`POST /v1/wh/:rule_id`)</span>
+          <p class="text-slate-400">Public HTTP endpoint receiving raw JSON POST payloads without requiring authentication, allowing third-party tools to submit events seamlessly.</p>
+        </div>
+
+        <div class="p-4 rounded-xl bg-brand-card/50 border border-brand-border/40 space-y-1">
+          <span class="font-bold text-brand-accent">2. JSONPath & Liquid Template Compilation</span>
+          <p class="text-slate-400">Extracts specific field values (e.g. <code>payload.release.tag_name</code>) and compiles note text and tags according to user rules.</p>
+        </div>
+
+        <div class="p-4 rounded-xl bg-brand-card/50 border border-brand-border/40 space-y-1">
+          <span class="font-bold text-brand-accent">3. Cryptographic Event Signing & 12 Note Kinds</span>
+          <p class="text-slate-400">Creates standard NIP-01 events signed via Ephemeral Bot Keypair, AES-256 decrypted user nsec, or NIP-46 Remote Bunker socket connection, supporting 12 event kinds (Text Notes, Git Patches, Longform, Video, Podcasts, etc.).</p>
+        </div>
+      </div>
+    </div>
+  </div>
+</DocLayout>

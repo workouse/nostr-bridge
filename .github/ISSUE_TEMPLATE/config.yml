@@ -1,0 +1,8 @@
+blank_issues_enabled: false
+contact_links:
+  - name: Security Vulnerabilities
+    url: https://github.com/delirehberi/nostrbridge/security/advisories/new
+    about: Please report security vulnerabilities privately rather than via public issues.
+  - name: Questions & Discussions
+    url: https://github.com/delirehberi/nostrbridge/discussions
+    about: Ask questions or discuss general self-hosting configurations and feature ideas.

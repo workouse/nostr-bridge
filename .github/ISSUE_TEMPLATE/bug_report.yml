@@ -1,0 +1,61 @@
+name: 🐛 Bug Report
+description: Create a report to help us reproduce and fix a bug in NostrBridge
+title: "[BUG]: "
+labels: ["bug", "triage"]
+body:
+  - type: markdown
+    attributes:
+      value: |
+        Thank you for reporting an issue! Please fill out the form below with as much detail as possible.
+
+  - type: textarea
+    id: description
+    attributes:
+      label: Bug Description
+      description: A clear and concise description of what the bug is.
+      placeholder: Explain what happened unexpectedly...
+    validations:
+      required: true
+
+  - type: textarea
+    id: reproduction
+    attributes:
+      label: Steps to Reproduce
+      description: Detailed steps to reproduce the behavior.
+      placeholder: |
+        1. Deploy NostrBridge using `wrangler dev`
+        2. Send HTTP POST payload to `/api/v1/webhook/...`
+        3. See error...
+    validations:
+      required: true
+
+  - type: textarea
+    id: expected
+    attributes:
+      label: Expected Behavior
+      description: A clear description of what you expected to happen.
+    validations:
+      required: true
+
+  - type: textarea
+    id: environment
+    attributes:
+      label: Environment & Logs
+      description: Include relevant environment details (Node version via `nvm`, Wrangler version, Cloudflare service details, stack traces).
+      placeholder: |
+        - Node Version: v20.x
+        - Wrangler Version: 3.x
+        - Self-Hosted / Local Wrangler Dev:
+        - Relevant Logs / Console Output:
+    validations:
+      required: false
+
+  - type: checkboxes
+    id: verification
+    attributes:
+      label: Pre-submission Checklist
+      options:
+        - label: I have searched existing issues and verified this is not a duplicate.
+          required: true
+        - label: This report does NOT contain sensitive private keys (NSECs), tokens, or production API keys.
+          required: true

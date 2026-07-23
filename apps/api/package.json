@@ -1,0 +1,29 @@
+{
+  "name": "@nostrbridge/api",
+  "version": "0.1.0",
+  "private": true,
+  "type": "module",
+  "main": "src/index.ts",
+  "scripts": {
+    "dev": "wrangler dev",
+    "deploy": "wrangler deploy",
+    "build": "tsc --noEmit",
+    "typecheck": "tsc --noEmit",
+    "d1:migrate:local": "echo y | wrangler d1 migrations apply DB --local",
+    "d1:migrate:remote": "echo y | wrangler d1 migrations apply DB --remote",
+    "test": "vitest run"
+  },
+  "dependencies": {
+    "@nostrbridge/nostr": "workspace:*",
+    "@nostrbridge/shared": "workspace:*"
+  },
+  "devDependencies": {
+    "@cloudflare/workers-types": "^4.20250204.0",
+    "hono": "^4.7.0",
+    "jose": "^5.10.0",
+    "typescript": "^5.3.3",
+    "vitest": "^1.2.2",
+    "wrangler": "^3.111.0",
+    "zod": "^3.22.4"
+  }
+}

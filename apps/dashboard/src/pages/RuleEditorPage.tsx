@@ -1,0 +1,793 @@
+import React, { useEffect, useState } from "react";
+import { useNavigate, useParams, Link } from "react-router-dom";
+import { apiRequest, getFullApiUrl } from "../lib/api";
+import { useAuth } from "../context/AuthContext";
+import {
+  compileTemplate,
+  evaluateCondition,
+  getAllProviders,
+  getProviderById,
+  getAllNipSpecifications,
+  getNipSpecification,
+  type SigningType,
+  type ActivityPreset,
+  type PostType,
+} from "@nostrbridge/shared";
+import { fetchUserNip51Lists, type Nip51List } from "@nostrbridge/nostr";
+import {
+  ArrowLeft,
+  Save,
+  Sparkles,
+  CheckCircle2,
+  AlertTriangle,
+  Plus,
+  X,
+  ShieldCheck,
+  Code2,
+  Zap,
+  Terminal,
+  Copy,
+  Check,
+  ListFilter,
+} from "lucide-react";
+
+const DEFAULT_RELAYS = [
+  "wss://relay.damus.io",
+  "wss://nos.lol",
+  "wss://relay.nostr.band",
+  "wss://purplerelay.com",
+];
+
+export const RuleEditorPage: React.FC = () => {
+  const { id } = useParams<{ id: string }>();
+  const isEdit = Boolean(id);
+  const navigate = useNavigate();
+  const { user } = useAuth();
+
+  const [name, setName] = useState<string>("");
+  const [providerId, setProviderId] = useState<string>("github");
+  const [webhookSecret, setWebhookSecret] = useState<string>("");
+  const [signingType, setSigningType] = useState<SigningType>("EPHEMERAL");
+  const [nsec, setNsec] = useState<string>("");
+  const [postType, setPostType] = useState<PostType>("NOTE");
+  const [nip51ListId, setNip51ListId] = useState<string>("");
+  const [userNip51Lists, setUserNip51Lists] = useState<Nip51List[]>([]);
+  const [loadingLists, setLoadingLists] = useState<boolean>(false);
+
+  const [template, setTemplate] = useState<string>("");
+  const [conditionFilter, setConditionFilter] = useState<string>("");
+  const [targetRelays, setTargetRelays] = useState<string[]>(DEFAULT_RELAYS);
+  const [customRelayInput, setCustomRelayInput] = useState<string>("");
+  const [active, setActive] = useState<boolean>(true);
+
+  // Live Testing States
+  const [samplePayload, setSamplePayload] = useState<string>("");
+  const [compiledPreview, setCompiledPreview] = useState<string>("");
+  const [conditionEvalResult, setConditionEvalResult] = useState<boolean>(true);
+  const [copiedCurl, setCopiedCurl] = useState<boolean>(false);
+
+  const [loading, setLoading] = useState<boolean>(isEdit);
+  const [saving, setSaving] = useState<boolean>(false);
+  const [error, setError] = useState<string | null>(null);
+
+  const providers = getAllProviders();
+  const activeProvider = getProviderById(providerId);
+  const allNipSpecs = getAllNipSpecifications();
+  const activeNipSpec = getNipSpecification(postType);
+
+  // Fetch NIP-51 lists for logged in user
+  useEffect(() => {
+    if (user?.pubkey) {
+      setLoadingLists(true);
+      fetchUserNip51Lists(user.pubkey)
+        .then((lists) => setUserNip51Lists(lists))
+        .catch(() => setUserNip51Lists([]))
+        .finally(() => setLoadingLists(false));
+    }
+  }, [user?.pubkey]);
+
+  // Default initial configuration when switching providers
+  const applyProviderDefaults = (newProviderId: string): void => {
+    const p = getProviderById(newProviderId);
+    if (p.presets.length > 0) {
+      const defaultPreset = p.presets[0];
+      setTemplate(defaultPreset.template);
+      setConditionFilter(defaultPreset.conditionFilter || "");
+      setSamplePayload(JSON.stringify(defaultPreset.samplePayload, null, 2));
+    }
+  };
+
+  useEffect(() => {
+    if (isEdit && id) {
+      apiRequest<{ success: boolean; rule: Record<string, unknown> }>(
+        `/api/v1/rules/${id}`,
+      )
+        .then((res) => {
+          if (res.success && res.rule) {
+            const r = res.rule;
+            setName(String(r.name || ""));
+            const pId = String(r.provider || "github");
+            setProviderId(pId);
+            setWebhookSecret(r.webhook_secret ? String(r.webhook_secret) : "");
+            setSigningType((r.signing_type as SigningType) || "EPHEMERAL");
+            setPostType((r.post_type as PostType) || "NOTE");
+            setNip51ListId(r.nip51_list_id ? String(r.nip51_list_id) : "");
+            setTemplate(String(r.template || ""));
+            setConditionFilter(
+              r.condition_filter ? String(r.condition_filter) : "",
+            );
+            setActive(Boolean(r.active));
+            if (r.target_relays) {
+              const relays =
+                typeof r.target_relays === "string"
+                  ? JSON.parse(r.target_relays)
+                  : r.target_relays;
+              setTargetRelays(Array.isArray(relays) ? relays : DEFAULT_RELAYS);
+            }
+            const p = getProviderById(pId);
+            if (p.presets.length > 0) {
+              setSamplePayload(
+                JSON.stringify(p.presets[0].samplePayload, null, 2),
+              );
+            }
+          }
+        })
+        .catch((err) =>
+          setError(err instanceof Error ? err.message : "Failed to load rule"),
+        )
+        .finally(() => setLoading(false));
+    } else {
+      applyProviderDefaults("github");
+    }
+  }, [id, isEdit]);
+
+  const handleProviderChange = (newProviderId: string): void => {
+    setProviderId(newProviderId);
+    applyProviderDefaults(newProviderId);
+  };
+
+  const applyPreset = (preset: ActivityPreset): void => {
+    setTemplate(preset.template);
+    setConditionFilter(preset.conditionFilter || "");
+    setSamplePayload(JSON.stringify(preset.samplePayload, null, 2));
+  };
+
+  const insertVariable = (varPath: string): void => {
+    setTemplate((prev) => `${prev} {{ ${varPath} }}`);
+  };
+
+  // Live compilation reaction
+  useEffect(() => {
+    try {
+      if (!samplePayload.trim()) {
+        setCompiledPreview("");
+        setConditionEvalResult(true);
+        return;
+      }
+      const parsed = JSON.parse(samplePayload);
+      const output = compileTemplate(template, parsed);
+      setCompiledPreview(output);
+
+      const matches = evaluateCondition(conditionFilter || null, parsed);
+      setConditionEvalResult(matches);
+    } catch (_e) {
+      setCompiledPreview("Error: Invalid JSON payload input");
+      setConditionEvalResult(false);
+    }
+  }, [samplePayload, template, conditionFilter]);
+
+  const getCurlSnippet = (): string => {
+    const ruleUrl = getFullApiUrl(`/v1/wh/${id || "RULE_ID"}`);
+    let secretHeader = "";
+    if (webhookSecret) {
+      secretHeader = ` \\\n  -H "X-Webhook-Secret: ${webhookSecret}"`;
+    }
+    let bodyJson = samplePayload;
+    try {
+      bodyJson = JSON.stringify(JSON.parse(samplePayload), null, 2);
+    } catch (_e) {
+      // keep raw string
+    }
+    return `curl -X POST "${ruleUrl}" \\\n  -H "Content-Type: application/json"${secretHeader} \\\n  -d '${bodyJson}'`;
+  };
+
+  const copyCurlSnippet = (): void => {
+    navigator.clipboard.writeText(getCurlSnippet());
+    setCopiedCurl(true);
+    setTimeout(() => setCopiedCurl(false), 2000);
+  };
+
+  const toggleRelay = (relayUrl: string): void => {
+    setTargetRelays((prev) =>
+      prev.includes(relayUrl)
+        ? prev.filter((r) => r !== relayUrl)
+        : [...prev, relayUrl],
+    );
+  };
+
+  const addCustomRelay = (): void => {
+    if (!customRelayInput) return;
+    let formatted = customRelayInput.trim();
+    if (!formatted.startsWith("wss://") && !formatted.startsWith("ws://")) {
+      formatted = `wss://${formatted}`;
+    }
+    if (!targetRelays.includes(formatted)) {
+      setTargetRelays((prev) => [...prev, formatted]);
+    }
+    setCustomRelayInput("");
+  };
+
+  const handleSelectNip51List = (list: Nip51List): void => {
+    setNip51ListId(list.id);
+    if (list.relays.length > 0) {
+      // Merge relays from NIP-51 relay list
+      setTargetRelays((prev) => {
+        const set = new Set([...prev, ...list.relays]);
+        return Array.from(set);
+      });
+    }
+  };
+
+  const handleSave = async (e: React.FormEvent): Promise<void> => {
+    e.preventDefault();
+    if (!name.trim()) {
+      setError("Rule name is required");
+      return;
+    }
+    if (signingType === "USER_NSEC" && !nsec && !isEdit) {
+      setError("nsec private key is required for USER_NSEC signing type");
+      return;
+    }
+    if (targetRelays.length === 0) {
+      setError("At least one target relay must be selected");
+      return;
+    }
+
+    setSaving(true);
+    setError(null);
+
+    const payload = {
+      name,
+      provider: providerId,
+      webhook_secret: webhookSecret || null,
+      signing_type: signingType,
+      nsec: nsec || undefined,
+      post_type: postType,
+      nip51_list_id: nip51ListId || null,
+      template,
+      condition_filter: conditionFilter || null,
+      target_relays: targetRelays,
+      active,
+    };
+
+    try {
+      if (isEdit && id) {
+        await apiRequest(`/api/v1/rules/${id}`, {
+          method: "PUT",
+          body: JSON.stringify(payload),
+        });
+      } else {
+        await apiRequest("/api/v1/rules", {
+          method: "POST",
+          body: JSON.stringify(payload),
+        });
+      }
+      navigate("/dashboard/rules");
+    } catch (err) {
+      setError(err instanceof Error ? err.message : "Failed to save rule");
+    } finally {
+      setSaving(false);
+    }
+  };
+
+  if (loading) {
+    return (
+      <div className="p-12 text-center text-sm text-gray-500">
+        Loading rule details...
+      </div>
+    );
+  }
+
+  return (
+    <div className="space-y-6 max-w-5xl mx-auto pb-12">
+      {/* Header */}
+      <div className="flex items-center gap-4">
+        <Link
+          to="/dashboard/rules"
+          className="p-2 text-gray-400 hover:text-white hover:bg-gray-800 rounded-lg transition-colors"
+        >
+          <ArrowLeft className="w-5 h-5" />
+        </Link>
+        <div>
+          <h2 className="text-xl font-bold text-white tracking-tight">
+            {isEdit ? "Edit Webhook Rule" : "Create Webhook Rule"}
+          </h2>
+          <p className="text-sm text-gray-400">
+            Configure provider context, secret verification, NIP post types, and
+            relays.
+          </p>
+        </div>
+      </div>
+
+      {error && (
+        <div className="p-4 bg-rose-500/10 border border-rose-500/30 text-rose-300 text-xs rounded-xl">
+          {error}
+        </div>
+      )}
+
+      <form onSubmit={handleSave} className="space-y-8">
+        {/* Step 1: Provider Selection & Basic Info */}
+        <div className="bg-[#111827]/70 border border-gray-800 rounded-2xl p-6 space-y-6">
+          <h3 className="text-base font-semibold text-white flex items-center gap-2">
+            <span>1. Webhook Provider & Basic Details</span>
+          </h3>
+
+          <div className="space-y-3">
+            <label className="block text-xs font-medium text-gray-300">
+              Select Webhook Provider Integration
+            </label>
+            <div className="grid grid-cols-2 sm:grid-cols-3 md:grid-cols-5 gap-3">
+              {providers.map((p) => {
+                const isSelected = p.id === providerId;
+                return (
+                  <button
+                    key={p.id}
+                    type="button"
+                    onClick={() => handleProviderChange(p.id)}
+                    className={`p-3 rounded-xl border text-left flex flex-col justify-between transition-all ${
+                      isSelected
+                        ? "bg-purple-600/15 border-purple-500 text-white shadow-lg shadow-purple-500/10"
+                        : "bg-gray-900/60 border-gray-800/80 text-gray-400 hover:bg-gray-800/50 hover:text-gray-200"
+                    }`}
+                  >
+                    <div className="flex items-center justify-between mb-2">
+                      <span className="text-xs font-bold truncate">
+                        {p.displayName}
+                      </span>
+                      {isSelected && (
+                        <CheckCircle2 className="w-3.5 h-3.5 text-purple-400 shrink-0" />
+                      )}
+                    </div>
+                    <span className="text-[10px] text-gray-500 block truncate">
+                      {p.category}
+                    </span>
+                  </button>
+                );
+              })}
+            </div>
+            <p className="text-xs text-gray-400 mt-1">
+              {activeProvider.description}
+            </p>
+          </div>
+
+          <div className="grid grid-cols-1 md:grid-cols-2 gap-5 pt-3 border-t border-gray-800/60">
+            <div>
+              <label className="block text-xs font-medium text-gray-300 mb-1.5">
+                Rule Name
+              </label>
+              <input
+                type="text"
+                value={name}
+                onChange={(e) => setName(e.target.value)}
+                placeholder={`e.g. ${activeProvider.displayName} Activity Sharing`}
+                className="w-full px-3.5 py-2 bg-gray-900 border border-gray-800 focus:border-purple-500 rounded-xl text-sm text-gray-200 outline-none transition-colors"
+                required
+              />
+            </div>
+
+            <div>
+              <label className="block text-xs font-medium text-gray-300 mb-1.5">
+                Signing Strategy (Nostr Identity)
+              </label>
+              <select
+                value={signingType}
+                onChange={(e) => setSigningType(e.target.value as SigningType)}
+                className="w-full px-3.5 py-2 bg-gray-900 border border-gray-800 focus:border-purple-500 rounded-xl text-sm text-gray-200 outline-none transition-colors"
+              >
+                <option value="EPHEMERAL">
+                  Ephemeral (Auto-generated Bot Keypair)
+                </option>
+                <option value="USER_NSEC">
+                  User nsec (Encrypted at rest with AES-256)
+                </option>
+                <option value="NIP_46">NIP-46 Remote Signer</option>
+              </select>
+            </div>
+          </div>
+
+          {signingType === "USER_NSEC" && (
+            <div>
+              <label className="block text-xs font-medium text-gray-300 mb-1.5">
+                Nostr Private Key (nsec...)
+              </label>
+              <input
+                type="password"
+                value={nsec}
+                onChange={(e) => setNsec(e.target.value)}
+                placeholder={
+                  isEdit
+                    ? "•••••••••••••••• (Leave blank to keep existing)"
+                    : "nsec1..."
+                }
+                className="w-full px-3.5 py-2 bg-gray-900 border border-gray-800 focus:border-purple-500 rounded-xl text-sm text-gray-200 outline-none font-mono transition-colors"
+              />
+            </div>
+          )}
+        </div>
+
+        {/* Step 2: NIP Post Type Selection & NIP-51 List Picker */}
+        <div className="bg-[#111827]/70 border border-gray-800 rounded-2xl p-6 space-y-6">
+          <div className="flex items-center justify-between">
+            <h3 className="text-base font-semibold text-white flex items-center gap-2">
+              <Code2 className="w-4 h-4 text-cyan-400" />
+              <span>2. Nostr Event Post Type (NIP Specifications)</span>
+            </h3>
+            <span className="text-xs px-2.5 py-1 rounded-full bg-cyan-500/10 border border-cyan-500/20 text-cyan-300 font-mono">
+              Selected: {activeNipSpec.nip} (Kind {activeNipSpec.kind})
+            </span>
+          </div>
+
+          {/* NIP Post Types Selector Grid */}
+          <div className="space-y-3">
+            <label className="block text-xs font-medium text-gray-300">
+              Select Event Post Type according to Nostr NIPs:
+            </label>
+            <div className="grid grid-cols-2 sm:grid-cols-3 md:grid-cols-4 gap-3">
+              {allNipSpecs.map((spec) => {
+                const isSelected = spec.id === postType;
+                return (
+                  <button
+                    key={spec.id}
+                    type="button"
+                    onClick={() => setPostType(spec.id)}
+                    className={`p-3 rounded-xl border text-left flex flex-col justify-between transition-all ${
+                      isSelected
+                        ? "bg-cyan-600/15 border-cyan-500 text-white shadow-lg shadow-cyan-500/10"
+                        : "bg-gray-900/60 border-gray-800/80 text-gray-400 hover:bg-gray-800/50 hover:text-gray-200"
+                    }`}
+                  >
+                    <div className="flex items-center justify-between mb-1.5">
+                      <span className="text-xs font-bold text-cyan-300">
+                        {spec.nip}
+                      </span>
+                      <span className="text-[10px] font-mono px-1.5 py-0.5 rounded bg-gray-950 text-gray-400">
+                        Kind {spec.kind}
+                      </span>
+                    </div>
+                    <span className="text-xs font-medium text-white truncate">
+                      {spec.name}
+                    </span>
+                    <span className="text-[10px] text-gray-500 mt-1 line-clamp-1">
+                      {spec.description}
+                    </span>
+                  </button>
+                );
+              })}
+            </div>
+          </div>
+
+          {/* NIP-51 List Discovery & Picker */}
+          <div className="pt-4 border-t border-gray-800/80 space-y-3">
+            <div className="flex items-center justify-between">
+              <label className="block text-xs font-medium text-gray-300 flex items-center gap-1.5">
+                <ListFilter className="w-3.5 h-3.5 text-purple-400" />
+                Select NIP-51 List (optional)
+              </label>
+              {loadingLists && (
+                <span className="text-[11px] text-purple-400 font-mono animate-pulse">
+                  Searching Nostr relays for NIP-51 lists...
+                </span>
+              )}
+            </div>
+
+            {userNip51Lists.length > 0 ? (
+              <div className="flex flex-wrap gap-2">
+                {userNip51Lists.map((list) => {
+                  const isSelected = nip51ListId === list.id;
+                  return (
+                    <button
+                      key={list.id}
+                      type="button"
+                      onClick={() => handleSelectNip51List(list)}
+                      className={`px-3 py-1.5 rounded-lg border text-xs font-medium transition-colors flex items-center gap-2 ${
+                        isSelected
+                          ? "bg-purple-600/20 border-purple-500 text-purple-200"
+                          : "bg-gray-900 border-gray-800 text-gray-300 hover:bg-gray-800"
+                      }`}
+                    >
+                      <span>{list.title}</span>
+                      <span className="text-[10px] text-gray-400 font-mono">
+                        (Kind {list.kind})
+                      </span>
+                    </button>
+                  );
+                })}
+                {nip51ListId && (
+                  <button
+                    type="button"
+                    onClick={() => setNip51ListId("")}
+                    className="px-2.5 py-1.5 rounded-lg bg-gray-900 border border-gray-800 text-xs text-rose-400 hover:bg-rose-900/20 transition-colors"
+                  >
+                    Clear Selection
+                  </button>
+                )}
+              </div>
+            ) : (
+              <div className="p-3 bg-gray-950/60 border border-gray-800/80 rounded-xl text-xs text-gray-400 flex items-center justify-between">
+                <span>
+                  No custom NIP-51 lists found for your Nostr pubkey on relays.
+                  You can also manually enter a List ID below.
+                </span>
+              </div>
+            )}
+
+            <input
+              type="text"
+              value={nip51ListId}
+              onChange={(e) => setNip51ListId(e.target.value)}
+              placeholder="Or enter custom NIP-51 list ID..."
+              className="w-full px-3.5 py-2 bg-gray-900 border border-gray-800 focus:border-purple-500 rounded-xl text-xs text-gray-200 font-mono outline-none"
+            />
+          </div>
+        </div>
+
+        {/* Step 3: Webhook Security & Secret Verification */}
+        <div className="bg-[#111827]/70 border border-gray-800 rounded-2xl p-6 space-y-4">
+          <div className="flex items-center justify-between">
+            <h3 className="text-base font-semibold text-white flex items-center gap-2">
+              <ShieldCheck className="w-4 h-4 text-emerald-400" />
+              <span>3. Webhook Secret & Security Verification</span>
+            </h3>
+            <span className="text-[11px] px-2.5 py-1 rounded-full bg-emerald-500/10 border border-emerald-500/20 text-emerald-300 font-mono">
+              Verification Mode: {activeProvider.secretVerification.type}
+            </span>
+          </div>
+
+          <div>
+            <label className="block text-xs font-medium text-gray-300 mb-1.5">
+              Webhook Secret / Signature Token (optional)
+            </label>
+            <input
+              type="password"
+              value={webhookSecret}
+              onChange={(e) => setWebhookSecret(e.target.value)}
+              placeholder="e.g. whsec_... or secret_token"
+              className="w-full px-3.5 py-2 bg-gray-900 border border-gray-800 focus:border-purple-500 rounded-xl text-sm text-gray-200 font-mono outline-none transition-colors"
+            />
+            <p className="text-xs text-gray-400 mt-2">
+              💡 {activeProvider.secretVerification.instructions}
+            </p>
+          </div>
+        </div>
+
+        {/* Step 4: Payload Mapping, Presets & cURL Test Preview */}
+        <div className="bg-[#111827]/70 border border-gray-800 rounded-2xl p-6 space-y-6">
+          <div className="flex items-center justify-between">
+            <h3 className="text-base font-semibold text-white flex items-center gap-2">
+              <Sparkles className="w-4 h-4 text-purple-400" />
+              <span>4. Activity Template & Context Variables</span>
+            </h3>
+            <span className="text-xs text-gray-400">Live preview enabled</span>
+          </div>
+
+          {/* Activity Presets Buttons */}
+          {activeProvider.presets.length > 0 && (
+            <div className="space-y-2">
+              <label className="block text-xs font-medium text-gray-300 flex items-center gap-1.5">
+                <Zap className="w-3.5 h-3.5 text-amber-400" /> Pre-built
+                Activity Presets for {activeProvider.displayName}
+              </label>
+              <div className="flex flex-wrap gap-2">
+                {activeProvider.presets.map((preset) => (
+                  <button
+                    key={preset.id}
+                    type="button"
+                    onClick={() => applyPreset(preset)}
+                    className="px-3 py-1.5 rounded-lg bg-purple-900/30 hover:bg-purple-900/50 border border-purple-700/50 text-xs text-purple-200 transition-colors flex items-center gap-1.5"
+                  >
+                    <span>{preset.name}</span>
+                  </button>
+                ))}
+              </div>
+            </div>
+          )}
+
+          {/* Predefined Variables Drawer */}
+          <div className="p-4 bg-gray-950/70 border border-gray-800 rounded-xl space-y-3">
+            <div className="flex items-center justify-between">
+              <label className="text-xs font-semibold text-gray-300 flex items-center gap-1.5">
+                <Code2 className="w-3.5 h-3.5 text-cyan-400" /> Predefined{" "}
+                {activeProvider.displayName} Variables
+              </label>
+              <span className="text-[11px] text-gray-500">
+                Click variable to insert into template
+              </span>
+            </div>
+            <div className="flex flex-wrap gap-2 max-h-36 overflow-y-auto pr-1">
+              {activeProvider.variables.map((v) => (
+                <button
+                  key={v.path}
+                  type="button"
+                  onClick={() => insertVariable(v.path)}
+                  title={`${v.description} (e.g. ${v.example})`}
+                  className="px-2.5 py-1 rounded-md bg-gray-900 hover:bg-gray-800 border border-gray-800 text-[11px] text-cyan-300 font-mono transition-colors flex items-center gap-1"
+                >
+                  <span>&#123;&#123; {v.path} &#125;&#125;</span>
+                </button>
+              ))}
+            </div>
+          </div>
+
+          <div>
+            <label className="block text-xs font-medium text-gray-300 mb-1.5">
+              Template (Handlebars syntax: &#123;&#123; path.to.key
+              &#125;&#125;)
+            </label>
+            <textarea
+              rows={4}
+              value={template}
+              onChange={(e) => setTemplate(e.target.value)}
+              className="w-full p-3.5 bg-gray-900 border border-gray-800 focus:border-purple-500 rounded-xl text-sm text-gray-200 font-mono outline-none transition-colors"
+              required
+            />
+          </div>
+
+          <div>
+            <label className="block text-xs font-medium text-gray-300 mb-1.5">
+              Condition Filter Expression (optional, e.g. action == "created")
+            </label>
+            <input
+              type="text"
+              value={conditionFilter}
+              onChange={(e) => setConditionFilter(e.target.value)}
+              placeholder='e.g. action == "published"'
+              className="w-full px-3.5 py-2 bg-gray-900 border border-gray-800 focus:border-purple-500 rounded-xl text-sm text-gray-200 font-mono outline-none transition-colors"
+            />
+          </div>
+
+          {/* Interactive Live Testing & cURL Box */}
+          <div className="grid grid-cols-1 md:grid-cols-2 gap-5 pt-3 border-t border-gray-800">
+            <div>
+              <label className="block text-xs font-medium text-gray-400 mb-1.5">
+                Sample Incoming JSON Payload ({activeProvider.displayName})
+              </label>
+              <textarea
+                rows={7}
+                value={samplePayload}
+                onChange={(e) => setSamplePayload(e.target.value)}
+                className="w-full p-3 bg-gray-950 border border-gray-800 rounded-xl text-xs text-gray-300 font-mono outline-none"
+              />
+            </div>
+
+            <div className="space-y-3">
+              <div>
+                <div className="flex items-center justify-between mb-1.5">
+                  <label className="text-xs font-medium text-gray-400">
+                    Condition Evaluation
+                  </label>
+                  {conditionEvalResult ? (
+                    <span className="inline-flex items-center gap-1 text-[11px] text-emerald-400 font-medium">
+                      <CheckCircle2 className="w-3.5 h-3.5" /> Passes Condition
+                    </span>
+                  ) : (
+                    <span className="inline-flex items-center gap-1 text-[11px] text-amber-400 font-medium">
+                      <AlertTriangle className="w-3.5 h-3.5" /> Filtered /
+                      Skipped
+                    </span>
+                  )}
+                </div>
+              </div>
+
+              <div>
+                <label className="block text-xs font-medium text-gray-400 mb-1.5">
+                  Compiled Nostr Event ({activeNipSpec.nip} Kind{" "}
+                  {activeNipSpec.kind})
+                </label>
+                <div className="w-full p-3 min-h-[120px] bg-gray-950 border border-gray-800 rounded-xl text-xs text-purple-300 font-mono whitespace-pre-wrap">
+                  {compiledPreview || "(Empty output)"}
+                </div>
+              </div>
+            </div>
+          </div>
+
+          {/* cURL Command Generator Preview */}
+          <div className="p-4 bg-gray-950 border border-gray-800 rounded-xl space-y-2">
+            <div className="flex items-center justify-between">
+              <span className="text-xs font-semibold text-purple-300 flex items-center gap-1.5">
+                <Terminal className="w-3.5 h-3.5 text-purple-400" />
+                Generated cURL Test Command
+              </span>
+              <button
+                type="button"
+                onClick={copyCurlSnippet}
+                className="px-2.5 py-1 bg-purple-600 hover:bg-purple-500 text-white text-[11px] font-medium rounded-md flex items-center gap-1 transition-colors"
+              >
+                {copiedCurl ? (
+                  <>
+                    <Check className="w-3 h-3 text-emerald-300" />
+                    <span>Copied!</span>
+                  </>
+                ) : (
+                  <>
+                    <Copy className="w-3 h-3" />
+                    <span>Copy cURL</span>
+                  </>
+                )}
+              </button>
+            </div>
+            <pre className="p-3 bg-gray-900 border border-gray-800 rounded-lg text-xs font-mono text-cyan-300 overflow-x-auto whitespace-pre">
+              {getCurlSnippet()}
+            </pre>
+          </div>
+        </div>
+
+        {/* Step 5: Target Relays Selection */}
+        <div className="bg-[#111827]/70 border border-gray-800 rounded-2xl p-6 space-y-5">
+          <h3 className="text-base font-semibold text-white">
+            5. Target Nostr Relays
+          </h3>
+
+          <div className="space-y-2">
+            <label className="block text-xs font-medium text-gray-300">
+              Selected Relays
+            </label>
+            <div className="flex flex-wrap gap-2">
+              {targetRelays.map((relay) => (
+                <span
+                  key={relay}
+                  className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg bg-gray-900 border border-gray-800 text-xs text-gray-200 font-mono"
+                >
+                  <span>{relay}</span>
+                  <button
+                    type="button"
+                    onClick={() => toggleRelay(relay)}
+                    className="text-gray-400 hover:text-rose-400"
+                  >
+                    <X className="w-3.5 h-3.5" />
+                  </button>
+                </span>
+              ))}
+            </div>
+          </div>
+
+          <div className="flex gap-2 max-w-md">
+            <input
+              type="text"
+              value={customRelayInput}
+              onChange={(e) => setCustomRelayInput(e.target.value)}
+              placeholder="wss://custom-relay.example.com"
+              className="flex-1 px-3.5 py-2 bg-gray-900 border border-gray-800 focus:border-purple-500 rounded-xl text-xs text-gray-200 font-mono outline-none"
+            />
+            <button
+              type="button"
+              onClick={addCustomRelay}
+              className="px-3 py-2 bg-gray-800 hover:bg-gray-700 text-gray-200 text-xs font-medium rounded-xl flex items-center gap-1 transition-colors shrink-0"
+            >
+              <Plus className="w-3.5 h-3.5" /> Add Relay
+            </button>
+          </div>
+        </div>
+
+        {/* Action Controls */}
+        <div className="flex items-center justify-end gap-3">
+          <Link
+            to="/dashboard/rules"
+            className="px-5 py-2.5 bg-gray-900 hover:bg-gray-800 text-gray-300 text-sm font-medium rounded-xl border border-gray-800 transition-colors"
+          >
+            Cancel
+          </Link>
+          <button
+            type="submit"
+            disabled={saving}
+            className="px-6 py-2.5 bg-purple-600 hover:bg-purple-500 text-white text-sm font-medium rounded-xl shadow-lg shadow-purple-600/20 flex items-center gap-2 transition-colors disabled:opacity-50"
+          >
+            <Save className="w-4 h-4" />
+            <span>
+              {saving ? "Saving..." : isEdit ? "Update Rule" : "Create Rule"}
+            </span>
+          </button>
+        </div>
+      </form>
+    </div>
+  );
+};

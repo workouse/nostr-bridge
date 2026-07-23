@@ -1,0 +1,20 @@
+{
+  "name": "@nostrbridge/nostr",
+  "version": "1.0.0",
+  "main": "dist/index.js",
+  "types": "dist/index.d.ts",
+  "scripts": {
+    "build": "tsc",
+    "clean": "rm -rf dist",
+    "test": "vitest run"
+  },
+  "dependencies": {
+    "@noble/curves": "^1.4.0",
+    "@noble/hashes": "^1.4.0",
+    "@nostrbridge/shared": "workspace:*",
+    "nostr-tools": "^2.7.0"
+  },
+  "devDependencies": {
+    "vitest": "^1.4.0"
+  }
+}

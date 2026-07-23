@@ -1,0 +1,106 @@
+---
+import DocLayout from '../../layouts/DocLayout.astro';
+---
+
+<DocLayout title="GitHub Webhook Integration Guide - NostrBridge" currentPath="/docs/github-webhooks">
+  <article class="space-y-8">
+    <div>
+      <div class="inline-flex items-center gap-2 px-3 py-1 rounded-full bg-blue-500/10 border border-blue-500/20 text-xs font-semibold text-blue-400 mb-3">
+        <span>Official GitHub Integration</span>
+      </div>
+      <h1 class="text-3xl font-extrabold text-white tracking-tight">
+        GitHub Release & Event Integration Guide
+      </h1>
+      <p class="mt-2 text-slate-400 text-sm leading-relaxed">
+        Step-by-step instructions for automatically broadcasting GitHub releases, issues, repository tags, and workflow events onto Nostr.
+      </p>
+
+      <!-- Provider Web Links Box -->
+      <div class="mt-4 p-4 rounded-xl bg-brand-card/80 border border-brand-border/60 flex flex-col sm:flex-row items-start sm:items-center justify-between gap-3 text-xs">
+        <div class="space-y-1">
+          <div class="font-bold text-white flex items-center gap-2">
+            <span>🐙 GitHub Official Resources & Documentation</span>
+          </div>
+          <p class="text-slate-400">Read official GitHub Webhook specifications and event payload structures.</p>
+        </div>
+        <div class="flex items-center gap-2">
+          <a
+            href="https://docs.github.com/webhooks"
+            target="_blank"
+            rel="noopener noreferrer"
+            class="px-3 py-1.5 rounded-lg bg-brand-dark border border-brand-border hover:border-brand-accent text-brand-accent hover:underline font-semibold"
+          >
+            GitHub Webhook Docs &rarr;
+          </a>
+          <a
+            href="https://docs.github.com/webhooks/webhook-events-and-payloads"
+            target="_blank"
+            rel="noopener noreferrer"
+            class="px-3 py-1.5 rounded-lg bg-brand-dark border border-brand-border hover:border-slate-400 text-slate-300 hover:underline font-semibold"
+          >
+            Payload Specs &rarr;
+          </a>
+        </div>
+      </div>
+    </div>
+
+    <!-- Step 1 -->
+    <div class="space-y-3">
+      <h2 class="text-lg font-bold text-white flex items-center gap-2">
+        <span class="w-6 h-6 rounded-full bg-brand-accent text-white flex items-center justify-center text-xs font-bold">1</span>
+        <span>Create a Webhook Rule in NostrBridge</span>
+      </h2>
+      <p class="text-xs text-slate-300 leading-relaxed">
+        Log into the <a href="https://app.bridge.workouse.com" class="text-brand-accent hover:underline font-semibold">Client Dashboard</a> using your NIP-07 extension (Alby, nos2x) and click <strong>Create New Rule</strong>.
+      </p>
+      <ul class="list-disc list-inside text-xs text-slate-400 space-y-1 pl-2">
+        <li><strong>Provider Selection:</strong> <code>GitHub (github.com)</code></li>
+        <li><strong>Event Kind:</strong> <code>Kind 1 (Short Text Note)</code> or <code>Kind 1617 (NIP-34 Git Patch)</code></li>
+        <li><strong>Signing Preference:</strong> Select Ephemeral Bot Key, Encrypted Personal nsec, or NIP-46 Bunker.</li>
+      </ul>
+    </div>
+
+    <!-- Step 2: Template configuration -->
+    <div class="space-y-3">
+      <h2 class="text-lg font-bold text-white flex items-center gap-2">
+        <span class="w-6 h-6 rounded-full bg-brand-accent text-white flex items-center justify-center text-xs font-bold">2</span>
+        <span>Configure Liquid Mapping Template</span>
+      </h2>
+      <p class="text-xs text-slate-300 leading-relaxed">
+        In the template editor, enter the following Liquid formatting string to parse GitHub's payload structure:
+      </p>
+      <pre class="p-4 rounded-xl bg-brand-dark/90 text-xs font-mono text-emerald-300 border border-brand-border/40 overflow-x-auto">
+🚀 New Release for &#123;&#123; payload.repository.full_name &#125;&#125;: &#123;&#123; payload.release.tag_name &#125;&#125;
+
+&#123;&#123; payload.release.body &#125;&#125;
+
+Release Link: &#123;&#123; payload.release.html_url &#125;&#125;
+      </pre>
+    </div>
+
+    <!-- Step 3: GitHub settings -->
+    <div class="space-y-3">
+      <h2 class="text-lg font-bold text-white flex items-center gap-2">
+        <span class="w-6 h-6 rounded-full bg-brand-accent text-white flex items-center justify-center text-xs font-bold">3</span>
+        <span>Configure GitHub Repository Webhook</span>
+      </h2>
+      <ol class="list-decimal list-inside text-xs text-slate-300 space-y-2 pl-2">
+        <li>Navigate to your repository on <a href="https://github.com" target="_blank" rel="noopener noreferrer" class="text-brand-accent hover:underline">GitHub</a> ➔ <strong>Settings</strong> ➔ <strong>Webhooks</strong> ➔ <strong>Add webhook</strong>.</li>
+        <li>Copy your unique NostrBridge endpoint URL: <code>https://api.bridge.workouse.com/v1/wh/YOUR_RULE_ID</code></li>
+        <li>Set <strong>Content type</strong> to <code>application/json</code>.</li>
+        <li>Select <strong>Let me select individual events</strong> and check <code>Releases</code> or <code>Pushes</code>.</li>
+        <li>Click <strong>Add webhook</strong>.</li>
+      </ol>
+    </div>
+
+    <!-- Verification -->
+    <div class="p-4 rounded-xl bg-brand-card/80 border border-brand-success/40 text-xs space-y-2">
+      <div class="font-bold text-brand-success flex items-center gap-2">
+        <span>✓ Verification & Log Explorer</span>
+      </div>
+      <p class="text-slate-300">
+        Publish a release or push a commit on GitHub. NostrBridge receives the payload at edge speed, formats the event, signs it, and broadcasts to your target relays in sub-second time. Check the <a href="/docs/execution-logs" class="text-brand-accent hover:underline font-semibold">Log Explorer Guide</a> to learn how execution logs work.
+      </p>
+    </div>
+  </article>
+</DocLayout>

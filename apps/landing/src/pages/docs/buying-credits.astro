@@ -1,0 +1,86 @@
+---
+import DocLayout from '../../layouts/DocLayout.astro';
+---
+
+<DocLayout title="How to Buy Credits (NIP-57) - NostrBridge Docs" currentPath="/docs/buying-credits">
+  <article class="space-y-8">
+    <div>
+      <div class="inline-flex items-center gap-2 px-3 py-1 rounded-full bg-yellow-500/10 border border-yellow-500/20 text-xs font-semibold text-yellow-400 mb-3">
+        <span>NIP-57 Lightning Billing</span>
+      </div>
+      <h1 class="text-3xl font-extrabold text-white tracking-tight">
+        How to Buy Credits via Lightning Zaps
+      </h1>
+      <p class="mt-2 text-slate-400 text-sm leading-relaxed">
+        NostrBridge features instantaneous, pay-as-you-go credit purchasing powered by NIP-57 Lightning Network Zaps and LNURL-pay.
+      </p>
+    </div>
+
+    <!-- Step 1 -->
+    <div class="space-y-3">
+      <h2 class="text-lg font-bold text-white flex items-center gap-2">
+        <span class="w-6 h-6 rounded-full bg-brand-accent text-white flex items-center justify-center text-xs font-bold">1</span>
+        <span>Open Top Up Modal in Dashboard</span>
+      </h2>
+      <p class="text-xs text-slate-300">
+        In the top bar of your <a href="https://app.bridge.workouse.com" class="text-brand-accent hover:underline font-semibold">Client Dashboard</a>, click your credit balance or click <strong>Top Up Credits</strong>.
+      </p>
+    </div>
+
+    <!-- Step 2 -->
+    <div class="space-y-3">
+      <h2 class="text-lg font-bold text-white flex items-center gap-2">
+        <span class="w-6 h-6 rounded-full bg-brand-accent text-white flex items-center justify-center text-xs font-bold">2</span>
+        <span>Select Amount or Zap Package</span>
+      </h2>
+      <p class="text-xs text-slate-300">
+        Choose your desired credit package or enter a custom satoshi amount:
+      </p>
+
+      <div class="grid grid-cols-1 sm:grid-cols-3 gap-4 font-mono text-xs">
+        <div class="p-4 rounded-xl bg-brand-card/80 border border-brand-border/60 text-center space-y-1">
+          <div class="text-brand-accent font-bold text-base">Starter</div>
+          <div class="text-white text-lg font-extrabold">1,000 Credits</div>
+          <div class="text-slate-400 text-[11px]">1,000 Sats (Pay-Go)</div>
+        </div>
+
+        <div class="p-4 rounded-xl bg-brand-card/80 border border-brand-accent/60 text-center space-y-1 relative">
+          <div class="text-brand-success font-bold text-base">Growth</div>
+          <div class="text-white text-lg font-extrabold">10,000 Credits</div>
+          <div class="text-slate-400 text-[11px]">10,000 Sats (Most Popular)</div>
+        </div>
+
+        <div class="p-4 rounded-xl bg-brand-card/80 border border-brand-border/60 text-center space-y-1">
+          <div class="text-purple-400 font-bold text-base">Pro Tier</div>
+          <div class="text-white text-lg font-extrabold">100,000 Credits</div>
+          <div class="text-slate-400 text-[11px]">100,000 Sats / Unlimited</div>
+        </div>
+      </div>
+    </div>
+
+    <!-- Step 3 -->
+    <div class="space-y-3">
+      <h2 class="text-lg font-bold text-white flex items-center gap-2">
+        <span class="w-6 h-6 rounded-full bg-brand-accent text-white flex items-center justify-center text-xs font-bold">3</span>
+        <span>Settle Invoice via WebLN or QR Code</span>
+      </h2>
+      <p class="text-xs text-slate-300 leading-relaxed">
+        NostrBridge requests an LNURL-pay invoice. You can settle it in sub-second time using:
+      </p>
+      <ul class="list-disc list-inside text-xs text-slate-400 space-y-1 pl-2">
+        <li><strong>WebLN Extension:</strong> Alby browser extension prompts a 1-click payment confirmation.</li>
+        <li><strong>Mobile Wallet QR Code:</strong> Scan the invoice QR code using Zeus, Phoenix, Strike, or Wallet of Satoshi.</li>
+      </ul>
+    </div>
+
+    <!-- Instant Settlement -->
+    <div class="p-4 rounded-xl bg-brand-card/80 border border-brand-success/40 text-xs space-y-2">
+      <div class="font-bold text-brand-success flex items-center gap-2">
+        <span>⚡ Instant Atomicity Verification</span>
+      </div>
+      <p class="text-slate-300 leading-relaxed">
+        Once settled on the Lightning Network, the NIP-57 Kind 9735 Zap receipt is verified by NostrBridge edge workers, and your wallet balance updates immediately without refreshing the page.
+      </p>
+    </div>
+  </article>
+</DocLayout>

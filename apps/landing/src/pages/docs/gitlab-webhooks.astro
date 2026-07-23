@@ -1,0 +1,91 @@
+---
+import DocLayout from '../../layouts/DocLayout.astro';
+---
+
+<DocLayout title="GitLab Webhook Integration Guide - NostrBridge" currentPath="/docs/gitlab-webhooks">
+  <article class="space-y-8">
+    <div>
+      <div class="inline-flex items-center gap-2 px-3 py-1 rounded-full bg-orange-500/10 border border-orange-500/20 text-xs font-semibold text-orange-400 mb-3">
+        <span>Developer Tools Integration</span>
+      </div>
+      <h1 class="text-3xl font-extrabold text-white tracking-tight">
+        GitLab Event & Pipeline Integration Guide
+      </h1>
+      <p class="mt-2 text-slate-400 text-sm leading-relaxed">
+        Broadcast GitLab merge requests, issue tracking updates, project pushes, and CI/CD pipeline states directly to Nostr relays.
+      </p>
+
+      <!-- Provider Web Links Box -->
+      <div class="mt-4 p-4 rounded-xl bg-brand-card/80 border border-brand-border/60 flex flex-col sm:flex-row items-start sm:items-center justify-between gap-3 text-xs">
+        <div class="space-y-1">
+          <div class="font-bold text-white flex items-center gap-2">
+            <span>🦊 GitLab Official Resources & Documentation</span>
+          </div>
+          <p class="text-slate-400">Official GitLab webhook documentation and payload event references.</p>
+        </div>
+        <div class="flex items-center gap-2">
+          <a
+            href="https://gitlab.com"
+            target="_blank"
+            rel="noopener noreferrer"
+            class="px-3 py-1.5 rounded-lg bg-brand-dark border border-brand-border hover:border-brand-accent text-orange-400 hover:underline font-semibold"
+          >
+            GitLab Website &rarr;
+          </a>
+          <a
+            href="https://docs.gitlab.com/ee/user/project/integrations/webhooks.html"
+            target="_blank"
+            rel="noopener noreferrer"
+            class="px-3 py-1.5 rounded-lg bg-brand-dark border border-brand-border hover:border-slate-400 text-slate-300 hover:underline font-semibold"
+          >
+            GitLab Webhook Docs &rarr;
+          </a>
+        </div>
+      </div>
+    </div>
+
+    <!-- Step 1 -->
+    <div class="space-y-3">
+      <h2 class="text-lg font-bold text-white flex items-center gap-2">
+        <span class="w-6 h-6 rounded-full bg-brand-accent text-white flex items-center justify-center text-xs font-bold">1</span>
+        <span>Create Rule & Secret Token</span>
+      </h2>
+      <p class="text-xs text-slate-300 leading-relaxed">
+        In your NostrBridge dashboard, create a rule selecting <strong>GitLab</strong> as the provider. NostrBridge verifies requests using the <code>X-Gitlab-Token</code> header.
+      </p>
+      <ul class="list-disc list-inside text-xs text-slate-400 space-y-1 pl-2">
+        <li><strong>Provider:</strong> <code>GitLab (gitlab.com)</code></li>
+        <li><strong>Verification Header:</strong> <code>X-Gitlab-Token</code></li>
+        <li><strong>Event Kind:</strong> <code>Kind 1 (Text Note)</code> or <code>Kind 1617 (NIP-34 Git)</code></li>
+      </ul>
+    </div>
+
+    <!-- Step 2 -->
+    <div class="space-y-3">
+      <h2 class="text-lg font-bold text-white flex items-center gap-2">
+        <span class="w-6 h-6 rounded-full bg-brand-accent text-white flex items-center justify-center text-xs font-bold">2</span>
+        <span>Configure Liquid Mapping Template</span>
+      </h2>
+      <pre class="p-4 rounded-xl bg-brand-dark/90 text-xs font-mono text-emerald-300 border border-brand-border/40 overflow-x-auto">
+🔀 Merged MR on &#123;&#123; payload.project.name &#125;&#125;: '&#123;&#123; payload.object_attributes.title &#125;&#125;' by &#123;&#123; payload.user.name &#125;&#125;!
+
+Link: &#123;&#123; payload.object_attributes.url &#125;&#125;
+      </pre>
+    </div>
+
+    <!-- Step 3 -->
+    <div class="space-y-3">
+      <h2 class="text-lg font-bold text-white flex items-center gap-2">
+        <span class="w-6 h-6 rounded-full bg-brand-accent text-white flex items-center justify-center text-xs font-bold">3</span>
+        <span>Register Webhook in GitLab</span>
+      </h2>
+      <ol class="list-decimal list-inside text-xs text-slate-300 space-y-2 pl-2">
+        <li>Go to your project on <a href="https://gitlab.com" target="_blank" rel="noopener noreferrer" class="text-brand-accent hover:underline">GitLab</a> ➔ <strong>Settings</strong> ➔ <strong>Webhooks</strong>.</li>
+        <li>URL: <code>https://api.bridge.workouse.com/v1/wh/YOUR_RULE_ID</code></li>
+        <li>Secret Token: Enter your secret token.</li>
+        <li>Check <strong>Push events</strong>, <strong>Merge request events</strong>, or <strong>Pipeline events</strong>.</li>
+        <li>Click <strong>Add webhook</strong>.</li>
+      </ol>
+    </div>
+  </article>
+</DocLayout>

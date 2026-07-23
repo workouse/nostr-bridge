@@ -1,0 +1,32 @@
+---
+import Layout from './Layout.astro';
+import DocSidebar from '../components/DocSidebar.astro';
+
+interface Props {
+  title?: string;
+  description?: string;
+  currentPath?: string;
+}
+
+const {
+  title = "NostrBridge Documentation",
+  description = "Developer integration guides and API documentation for NostrBridge.",
+  currentPath = "/docs",
+} = Astro.props;
+---
+
+<Layout title={title} description={description}>
+  <div class="py-10 bg-brand-dark min-h-screen">
+    <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
+      <div class="flex flex-col md:flex-row gap-8">
+        <!-- Sidebar Navigation -->
+        <DocSidebar currentPath={currentPath} />
+
+        <!-- Main Content Article -->
+        <div class="flex-grow glass-panel p-6 sm:p-10 rounded-2xl border border-brand-border/80">
+          <slot />
+        </div>
+      </div>
+    </div>
+  </div>
+</Layout>

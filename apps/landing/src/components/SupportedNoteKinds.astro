@@ -1,0 +1,135 @@
+---
+const noteKinds = [
+  {
+    kind: 'Kind 1',
+    nip: 'NIP-01 / NIP-48',
+    name: 'Standard Text Note / Webhook Proxy',
+    description: 'Microblogging short posts and proxied webhook announcements from GitHub, Stripe, or custom services.',
+    icon: '💬',
+  },
+  {
+    kind: 'Kind 11',
+    nip: 'NIP-7D',
+    name: 'Forum Thread Root',
+    description: 'Structured root posts for community discussion forums and topic threads.',
+    icon: '🗣️',
+  },
+  {
+    kind: 'Kind 1337',
+    nip: 'NIP-C0',
+    name: 'Code Snippet',
+    description: 'Formatted programming source code snippets with language extension and syntax tagging.',
+    icon: '💻',
+  },
+  {
+    kind: 'Kind 1617',
+    nip: 'NIP-34',
+    name: 'Git Repository Patch & Commit',
+    description: 'Git commits, patches, pull request notifications, and repository state broadcasts.',
+    icon: '🐙',
+  },
+  {
+    kind: 'Kind 2003',
+    nip: 'NIP-35',
+    name: 'Torrent File Index',
+    description: 'Decentralized torrent file indexing with magnet links, infohashes, and tracker metadata.',
+    icon: '🧲',
+  },
+  {
+    kind: 'Kind 30023',
+    nip: 'NIP-23',
+    name: 'Long-form Markdown Article',
+    description: 'Blog posts, news articles, and rich markdown publications with header images.',
+    icon: '📰',
+  },
+  {
+    kind: 'Kind 30311',
+    nip: 'NIP-53',
+    name: 'Live Activity & Streaming',
+    description: 'Real-time live streaming notifications, audio spaces, and broadcast status updates.',
+    icon: '🔴',
+  },
+  {
+    kind: 'Kind 30818',
+    nip: 'NIP-54',
+    name: 'Wiki Article & Doc Entry',
+    description: 'Encyclopedia-style entries, system documentation, and collaborative wiki articles.',
+    icon: '📚',
+  },
+  {
+    kind: 'Kind 31337',
+    nip: 'NIP-F4',
+    name: 'Podcast Episode & Feed',
+    description: 'Podcasting feeds, audio episodes, chapter marks, and show note releases.',
+    icon: '🎙️',
+  },
+  {
+    kind: 'Kind 31923',
+    nip: 'NIP-52',
+    name: 'Calendar Event & Schedule',
+    description: 'Time-based or date-based event invitations, meetups, and developer call schedules.',
+    icon: '📅',
+  },
+  {
+    kind: 'Kind 34235',
+    nip: 'NIP-71',
+    name: 'Video Media Event',
+    description: 'Landscape long-form video or short portrait video clips with media streaming URLs.',
+    icon: '🎬',
+  },
+  {
+    kind: 'Kind 39701',
+    nip: 'NIP-B0',
+    name: 'Web Bookmark Index',
+    description: 'Saved web bookmarks, curated URL lists, and scheme-less d-tag references.',
+    icon: '🔖',
+  },
+];
+---
+
+<section id="kinds" class="py-24 bg-brand-dark relative overflow-hidden border-t border-brand-border/60">
+  <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 relative z-10">
+    <div class="text-center max-w-3xl mx-auto mb-16 space-y-4">
+      <div class="inline-flex items-center gap-2 px-3 py-1 rounded-full bg-brand-accent/10 border border-brand-accent/20 text-xs font-semibold text-brand-accent">
+        <span>Rich Nostr Schema Support</span>
+      </div>
+      <h2 class="text-3xl sm:text-4xl font-extrabold text-white tracking-tight">
+        Supported Nostr Note Kinds
+      </h2>
+      <p class="text-slate-400 text-sm sm:text-base leading-relaxed">
+        Configure your webhook rules to publish events using any of these 12 specialized Nostr event kinds according to your application requirements.
+      </p>
+    </div>
+
+    <div class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6">
+      {noteKinds.map((item) => (
+        <div class="glass-panel p-6 rounded-2xl border border-brand-border/80 hover:border-brand-accent/50 transition-all hover:-translate-y-1 group">
+          <div class="flex items-center justify-between mb-4">
+            <div class="flex items-center gap-3">
+              <span class="text-2xl">{item.icon}</span>
+              <div>
+                <span class="text-sm font-extrabold text-white group-hover:text-brand-accent transition-colors block">
+                  {item.kind}
+                </span>
+                <span class="text-[10px] font-mono text-brand-accent">
+                  {item.nip}
+                </span>
+              </div>
+            </div>
+            <span class="text-[10px] font-mono uppercase tracking-wider px-2 py-0.5 rounded bg-brand-card text-slate-400 border border-brand-border/40">
+              Active Kind
+            </span>
+          </div>
+
+          <h3 class="font-bold text-slate-200 text-sm mb-1.5">
+            {item.name}
+          </h3>
+
+          <p class="text-xs text-slate-400 leading-relaxed">
+            {item.description}
+          </p>
+        </div>
+      ))}
+    </div>
+  </div>
+</section>

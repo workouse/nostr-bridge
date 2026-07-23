@@ -1,0 +1,86 @@
+---
+import DocLayout from '../../layouts/DocLayout.astro';
+---
+
+<DocLayout title="Shopify Webhook Integration Guide - NostrBridge" currentPath="/docs/shopify-webhooks">
+  <article class="space-y-8">
+    <div>
+      <div class="inline-flex items-center gap-2 px-3 py-1 rounded-full bg-emerald-500/10 border border-emerald-500/20 text-xs font-semibold text-emerald-400 mb-3">
+        <span>E-Commerce Integration</span>
+      </div>
+      <h1 class="text-3xl font-extrabold text-white tracking-tight">
+        Shopify Store Webhook Guide
+      </h1>
+      <p class="mt-2 text-slate-400 text-sm leading-relaxed">
+        Publish store orders, sales milestones, product releases, and inventory updates from Shopify directly to Nostr relays.
+      </p>
+
+      <!-- Provider Web Links Box -->
+      <div class="mt-4 p-4 rounded-xl bg-brand-card/80 border border-brand-border/60 flex flex-col sm:flex-row items-start sm:items-center justify-between gap-3 text-xs">
+        <div class="space-y-1">
+          <div class="font-bold text-white flex items-center gap-2">
+            <span>🛍️ Shopify Official Resources & Documentation</span>
+          </div>
+          <p class="text-slate-400">Shopify Developer Webhook APIs and HMAC verification documentation.</p>
+        </div>
+        <div class="flex items-center gap-2">
+          <a
+            href="https://shopify.com"
+            target="_blank"
+            rel="noopener noreferrer"
+            class="px-3 py-1.5 rounded-lg bg-brand-dark border border-brand-border hover:border-brand-accent text-emerald-400 hover:underline font-semibold"
+          >
+            Shopify Website &rarr;
+          </a>
+          <a
+            href="https://shopify.dev/docs/apps/build/webhooks"
+            target="_blank"
+            rel="noopener noreferrer"
+            class="px-3 py-1.5 rounded-lg bg-brand-dark border border-brand-border hover:border-slate-400 text-slate-300 hover:underline font-semibold"
+          >
+            Shopify Webhook Docs &rarr;
+          </a>
+        </div>
+      </div>
+    </div>
+
+    <!-- Step 1 -->
+    <div class="space-y-3">
+      <h2 class="text-lg font-bold text-white flex items-center gap-2">
+        <span class="w-6 h-6 rounded-full bg-brand-accent text-white flex items-center justify-center text-xs font-bold">1</span>
+        <span>Configure Shopify Rule & HMAC Verification</span>
+      </h2>
+      <p class="text-xs text-slate-300 leading-relaxed">
+        In NostrBridge Dashboard, select Shopify. Secret verification uses base64-encoded HMAC-SHA256 matched against the <code>X-Shopify-Hmac-Sha256</code> header.
+      </p>
+    </div>
+
+    <!-- Step 2 -->
+    <div class="space-y-3">
+      <h2 class="text-lg font-bold text-white flex items-center gap-2">
+        <span class="w-6 h-6 rounded-full bg-brand-accent text-white flex items-center justify-center text-xs font-bold">2</span>
+        <span>Liquid Template Mapping</span>
+      </h2>
+      <pre class="p-4 rounded-xl bg-brand-dark/90 text-xs font-mono text-emerald-300 border border-brand-border/40 overflow-x-auto">
+🛍️ New Shopify Order &#123;&#123; payload.name &#125;&#125; placed for $&#123;&#123; payload.total_price &#125;&#125; &#123;&#123; payload.currency &#125;&#125;!
+
+Primary Item: &#123;&#123; payload.line_items[0].title &#125;&#125;
+      </pre>
+    </div>
+
+    <!-- Step 3 -->
+    <div class="space-y-3">
+      <h2 class="text-lg font-bold text-white flex items-center gap-2">
+        <span class="w-6 h-6 rounded-full bg-brand-accent text-white flex items-center justify-center text-xs font-bold">3</span>
+        <span>Register Webhook in Shopify Admin</span>
+      </h2>
+      <ol class="list-decimal list-inside text-xs text-slate-300 space-y-2 pl-2">
+        <li>Log into <a href="https://shopify.com" target="_blank" rel="noopener noreferrer" class="text-brand-accent hover:underline">Shopify Admin</a> ➔ <strong>Settings</strong> ➔ <strong>Notifications</strong> ➔ <strong>Webhooks</strong>.</li>
+        <li>Click <strong>Create webhook</strong>.</li>
+        <li>Event: <code>Order creation</code> or <code>Product creation</code>.</li>
+        <li>URL: <code>https://api.bridge.workouse.com/v1/wh/YOUR_RULE_ID</code></li>
+        <li>Save webhook.</li>
+      </ol>
+    </div>
+  </article>
+</DocLayout>

@@ -1,0 +1,69 @@
+---
+import DocLayout from '../../layouts/DocLayout.astro';
+---
+
+<DocLayout title="Smart Home & Ops Webhooks Guide - NostrBridge" currentPath="/docs/ops-webhooks">
+  <article class="space-y-8">
+    <div>
+      <div class="inline-flex items-center gap-2 px-3 py-1 rounded-full bg-emerald-500/10 border border-emerald-500/20 text-xs font-semibold text-emerald-400 mb-3">
+        <span>Smart Home & Ops Integration</span>
+      </div>
+      <h1 class="text-3xl font-extrabold text-white tracking-tight">
+        Home Assistant, CI/CD & Monitoring Guide
+      </h1>
+      <p class="mt-2 text-slate-400 text-sm leading-relaxed">
+        Publish smart home sensor milestones, automated build completions, and service incident alerts directly to Nostr relays.
+      </p>
+
+      <!-- Provider Links Grid -->
+      <div class="grid grid-cols-1 sm:grid-cols-3 gap-4 mt-4">
+        <!-- Home Assistant -->
+        <div class="p-4 rounded-xl bg-brand-card/80 border border-brand-border/60 space-y-2 text-xs">
+          <div class="font-bold text-white flex items-center justify-between">
+            <span>🏠 Home Assistant</span>
+            <a href="https://www.home-assistant.io" target="_blank" rel="noopener noreferrer" class="text-brand-accent hover:underline">home-assistant.io &rarr;</a>
+          </div>
+          <p class="text-slate-400">Smart home automation trigger notifications and sensor milestones.</p>
+          <a href="https://www.home-assistant.io/docs/automation/trigger/#webhook-trigger" target="_blank" rel="noopener noreferrer" class="text-slate-300 hover:underline block font-mono text-[11px]">
+            Docs: Webhook Triggers
+          </a>
+        </div>
+
+        <!-- CI/CD -->
+        <div class="p-4 rounded-xl bg-brand-card/80 border border-brand-border/60 space-y-2 text-xs">
+          <div class="font-bold text-white flex items-center justify-between">
+            <span>⚙️ CI/CD Pipelines</span>
+            <a href="https://circleci.com" target="_blank" rel="noopener noreferrer" class="text-brand-accent hover:underline">circleci.com &rarr;</a>
+          </div>
+          <p class="text-slate-400">CircleCI, Travis CI, and GitHub Actions build completions.</p>
+          <a href="https://circleci.com/docs/webhooks/" target="_blank" rel="noopener noreferrer" class="text-slate-300 hover:underline block font-mono text-[11px]">
+            Docs: CircleCI Webhooks
+          </a>
+        </div>
+
+        <!-- PagerDuty -->
+        <div class="p-4 rounded-xl bg-brand-card/80 border border-brand-border/60 space-y-2 text-xs">
+          <div class="font-bold text-white flex items-center justify-between">
+            <span>🚨 PagerDuty / Opsgenie</span>
+            <a href="https://www.pagerduty.com" target="_blank" rel="noopener noreferrer" class="text-brand-accent hover:underline">pagerduty.com &rarr;</a>
+          </div>
+          <p class="text-slate-400">Incident resolution alerts and service status updates.</p>
+          <a href="https://developer.pagerduty.com/docs/ZG9jOjExMDI5NTgx-webhooks-overview" target="_blank" rel="noopener noreferrer" class="text-slate-300 hover:underline block font-mono text-[11px]">
+            Docs: PagerDuty Webhooks
+          </a>
+        </div>
+      </div>
+    </div>
+
+    <!-- Home Assistant Template -->
+    <div class="space-y-3">
+      <h2 class="text-lg font-bold text-white flex items-center gap-2">
+        <span class="w-6 h-6 rounded-full bg-brand-accent text-white flex items-center justify-center text-xs font-bold">1</span>
+        <span>Home Assistant Solar Record Template</span>
+      </h2>
+      <pre class="p-4 rounded-xl bg-brand-dark/90 text-xs font-mono text-emerald-300 border border-brand-border/40 overflow-x-auto">
+⚡ Home Assistant Alert: &#123;&#123; payload.attributes.friendly_name &#125;&#125; reached &#123;&#123; payload.state &#125;&#125; &#123;&#123; payload.attributes.unit_of_measurement &#125;&#125;! ☀️
+      </pre>
+    </div>
+  </article>
+</DocLayout>

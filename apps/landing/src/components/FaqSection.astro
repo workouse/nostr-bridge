@@ -1,0 +1,63 @@
+---
+const faqs = [
+  {
+    q: 'What is NostrBridge and how does it convert webhooks into Nostr events?',
+    a: 'NostrBridge is an edge-native service running on Cloudflare Workers. It provides unique HTTP POST endpoint URLs for your rules. When your application, GitHub repository, or Stripe account sends a webhook payload to your endpoint, NostrBridge uses Liquid template mapping and JSONPath to compile the payload into a signed NIP-01 (or custom kind) Nostr event and broadcasts it concurrently to your chosen target relays.',
+  },
+  {
+    q: 'How does authentication work without passwords or email addresses?',
+    a: 'NostrBridge relies strictly on Nostr native identity standards: NIP-07 (browser extensions like Alby or nos2x) and NIP-46 (Remote Signer / Bunker). API operations and rule management are secured via NIP-98 HTTP Authorization headers containing cryptographically signed kind 27235 events. You never need to register an email or password.',
+  },
+  {
+    q: 'How do I purchase credits and what are the rates?',
+    a: 'Credits are purchased instantly using NIP-57 Lightning Zaps. When you click Top Up in your dashboard, NostrBridge generates an LNURL-pay invoice that you can pay directly using WebLN or any mobile Lightning wallet (Alby, Zeus, Phoenix). Each webhook execution costs 1 credit (approx. 1 sat). New users receive 50 free starter credits.',
+  },
+  {
+    q: 'Where can I inspect execution logs and webhook delivery failures?',
+    a: 'Your dashboard features a dedicated Log Explorer page where you can view every incoming HTTP payload, execution status (Success, Failed, Filtered), transformation execution time, and individual relay WebSocket delivery statuses (OK, Timeout, Error).',
+  },
+  {
+    q: 'Can I sign events with my personal nsec key without exposing it?',
+    a: 'Yes. NostrBridge supports three signing modes: 1) Ephemeral Bot Keypair (default, system generated), 2) AES-256 Encrypted Personal nsec (stored encrypted at edge with client-side derived key), and 3) NIP-46 Remote Signer Bunker (delegated signing where your private key never leaves your remote hardware).',
+  },
+  {
+    q: 'Is NostrBridge open source and where is the repository?',
+    a: 'Yes! NostrBridge is 100% open source under the MIT license, developed by Workouse software studio. You can view the source code, contribute, or self-host your own instance on GitHub at https://github.com/workouse.',
+  },
+];
+---
+
+<section id="faq" class="py-24 bg-brand-dark relative overflow-hidden border-t border-brand-border/60">
+  <div class="max-w-4xl mx-auto px-4 sm:px-6 lg:px-8 relative z-10">
+    <div class="text-center mb-16 space-y-4">
+      <div class="inline-flex items-center gap-2 px-3 py-1 rounded-full bg-brand-accent/10 border border-brand-accent/20 text-xs font-semibold text-brand-accent">
+        <span>Frequently Asked Questions</span>
+      </div>
+      <h2 class="text-3xl sm:text-4xl font-extrabold text-white tracking-tight">
+        Everything You Need to Know
+      </h2>
+      <p class="text-slate-400 text-sm sm:text-base">
+        Got questions about NostrBridge edge architecture, NIP-57 billing, or NIP-98 authentication? We have answers.
+      </p>
+    </div>
+
+    <div class="space-y-4">
+      {faqs.map((faq, idx) => (
+        <details class="glass-panel rounded-2xl border border-brand-border/80 group [&_summary::-webkit-details-marker]:hidden">
+          <summary class="flex items-center justify-between p-6 cursor-pointer select-none">
+            <h3 class="font-bold text-white text-base group-hover:text-brand-accent transition-colors flex items-center gap-3">
+              <span class="text-brand-accent font-mono text-sm font-extrabold">Q{idx + 1}.</span>
+              <span>{faq.q}</span>
+            </h3>
+            <span class="w-7 h-7 rounded-lg bg-brand-card border border-brand-border/60 flex items-center justify-center text-slate-400 group-open:rotate-180 transition-transform">
+              ↓
+            </span>
+          </summary>
+          <div class="px-6 pb-6 pt-2 text-slate-300 text-xs sm:text-sm leading-relaxed border-t border-brand-border/40 mt-2">
+            {faq.a}
+          </div>
+        </details>
+      ))}
+    </div>
+  </div>
+</section>

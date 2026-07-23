@@ -1,0 +1,95 @@
+---
+import DocLayout from '../../layouts/DocLayout.astro';
+---
+
+<DocLayout title="API & NIP-98 Reference - NostrBridge" currentPath="/docs/api-reference">
+  <article class="space-y-8">
+    <div>
+      <h1 class="text-3xl font-extrabold text-white tracking-tight">
+        API & NIP-98 Specification Reference
+      </h1>
+      <p class="mt-2 text-slate-400 text-sm">
+        Complete REST API reference for authentication, rule management, webhook triggers, and NIP-57 Lightning Zap verification.
+      </p>
+    </div>
+
+    <!-- Section 1: NIP-98 Auth -->
+    <div class="space-y-4">
+      <h2 class="text-xl font-bold text-white">NIP-98 HTTP Header Authentication</h2>
+      <p class="text-xs text-slate-300 leading-relaxed">
+        All management endpoints require a NIP-98 signed <code>Authorization</code> header containing a base64 encoded Nostr event of <code>kind: 27235</code>.
+      </p>
+      <div class="p-4 rounded-xl bg-brand-card/70 border border-brand-border/60 text-xs font-mono space-y-2">
+        <div class="text-slate-400">Header Format:</div>
+        <div class="text-brand-accent">Authorization: Nostr &lt;base64-encoded-event-json&gt;</div>
+      </div>
+    </div>
+
+    <!-- Section 2: Endpoints Table -->
+    <div class="space-y-4">
+      <h2 class="text-xl font-bold text-white">REST API Endpoints</h2>
+
+      <div class="space-y-4 text-xs">
+        <!-- Endpoint 1 -->
+        <div class="p-4 rounded-xl bg-brand-card/80 border border-brand-border/60 space-y-2">
+          <div class="flex items-center gap-3">
+            <span class="px-2 py-0.5 rounded bg-emerald-500/20 text-emerald-400 font-mono font-bold">POST</span>
+            <code class="text-white font-bold">/v1/wh/:rule_id</code>
+            <span class="px-2 py-0.5 rounded bg-blue-500/20 text-blue-400 font-mono text-[10px]">Public</span>
+          </div>
+          <p class="text-slate-400">
+            Intake endpoint for receiving raw HTTP POST payloads. Validates user credit balance, compiles event content via Liquid template, signs event according to rule preference, and broadcasts to configured relays.
+          </p>
+        </div>
+
+        <!-- Endpoint 2 -->
+        <div class="p-4 rounded-xl bg-brand-card/80 border border-brand-border/60 space-y-2">
+          <div class="flex items-center gap-3">
+            <span class="px-2 py-0.5 rounded bg-purple-500/20 text-purple-400 font-mono font-bold">POST</span>
+            <code class="text-white font-bold">/api/v1/auth/login</code>
+            <span class="px-2 py-0.5 rounded bg-amber-500/20 text-amber-400 font-mono text-[10px]">NIP-98 Gated</span>
+          </div>
+          <p class="text-slate-400">
+            Exchanges a NIP-98 signed authorization event for a session JWT and upserts user record in Cloudflare D1.
+          </p>
+        </div>
+
+        <!-- Endpoint 3 -->
+        <div class="p-4 rounded-xl bg-brand-card/80 border border-brand-border/60 space-y-2">
+          <div class="flex items-center gap-3">
+            <span class="px-2 py-0.5 rounded bg-blue-500/20 text-blue-400 font-mono font-bold">GET / POST / DELETE</span>
+            <code class="text-white font-bold">/api/v1/rules</code>
+            <span class="px-2 py-0.5 rounded bg-amber-500/20 text-amber-400 font-mono text-[10px]">NIP-98 Gated</span>
+          </div>
+          <p class="text-slate-400">
+            CRUD endpoints for managing user webhook rules, signing parameters, templates, condition filters, and target relays.
+          </p>
+        </div>
+
+        <!-- Endpoint 4 -->
+        <div class="p-4 rounded-xl bg-brand-card/80 border border-brand-border/60 space-y-2">
+          <div class="flex items-center gap-3">
+            <span class="px-2 py-0.5 rounded bg-amber-500/20 text-amber-400 font-mono font-bold">GET</span>
+            <code class="text-white font-bold">/.well-known/lnurlp/:pubkey</code>
+            <span class="px-2 py-0.5 rounded bg-blue-500/20 text-blue-400 font-mono text-[10px]">Public</span>
+          </div>
+          <p class="text-slate-400">
+            Standard LNURL-pay endpoint returning Lightning metadata and callback URL for NIP-57 Zaps.
+          </p>
+        </div>
+
+        <!-- Endpoint 5 -->
+        <div class="p-4 rounded-xl bg-brand-card/80 border border-brand-border/60 space-y-2">
+          <div class="flex items-center gap-3">
+            <span class="px-2 py-0.5 rounded bg-purple-500/20 text-purple-400 font-mono font-bold">POST</span>
+            <code class="text-white font-bold">/api/v1/zap/verify</code>
+            <span class="px-2 py-0.5 rounded bg-blue-500/20 text-blue-400 font-mono text-[10px]">Public</span>
+          </div>
+          <p class="text-slate-400">
+            Verifies incoming NIP-57 Kind 9735 Zap receipt signatures and atomically credits user wallet balance or upgrades subscription tier in Cloudflare D1.
+          </p>
+        </div>
+      </div>
+    </div>
+  </article>
+</DocLayout>

@@ -1,0 +1,22 @@
+name = "nostrbridge-api"
+main = "src/index.ts"
+compatibility_date = "2024-03-01"
+compatibility_flags = ["nodejs_compat"]
+
+routes = [
+  { pattern = "api.bridge.workouse.com", custom_domain = true }
+]
+
+[vars]
+ENCRYPTION_KEY = "000102030405060708090a0b0c0d0e0f101112131415161718191a1b1c1d1e1f"
+JWT_SECRET = "dev_jwt_secret_key_change_in_production_32bytes_minimum"
+
+[[d1_databases]]
+binding = "DB"
+database_name = "nostrbridge-db"
+database_id = "e253de27-ca06-4138-a85a-87512ce5c24a"
+migrations_dir = "migrations"
+
+[[kv_namespaces]]
+binding = "CACHE_KV"
+id = "9c98ffaff7384850b4ce6526fb422b74"

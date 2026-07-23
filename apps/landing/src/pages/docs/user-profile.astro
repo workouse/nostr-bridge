@@ -1,0 +1,67 @@
+---
+import DocLayout from '../../layouts/DocLayout.astro';
+---
+
+<DocLayout title="User Profile & Relays Guide - NostrBridge Docs" currentPath="/docs/user-profile">
+  <article class="space-y-8">
+    <div>
+      <div class="inline-flex items-center gap-2 px-3 py-1 rounded-full bg-brand-accent/10 border border-brand-accent/20 text-xs font-semibold text-brand-accent mb-3">
+        <span>Identity & Account Settings</span>
+      </div>
+      <h1 class="text-3xl font-extrabold text-white tracking-tight">
+        User Profile & Relay Preferences
+      </h1>
+      <p class="mt-2 text-slate-400 text-sm leading-relaxed">
+        Manage your Nostr identity, authentication preferences, custom relays list, and NIP-98 API authorization tokens.
+      </p>
+    </div>
+
+    <!-- Section 1: Authentication -->
+    <div class="space-y-4">
+      <h2 class="text-xl font-bold text-white">Nostr Native Authentication</h2>
+      <p class="text-xs text-slate-300 leading-relaxed">
+        NostrBridge does not use passwords or emails. Your identity is bound to your Nostr Public Key (<code>npub</code>). Authenticate securely using either:
+      </p>
+
+      <div class="grid grid-cols-1 sm:grid-cols-2 gap-4">
+        <div class="p-4 rounded-xl bg-brand-card/80 border border-brand-border/60 space-y-2">
+          <div class="font-bold text-white text-sm">NIP-07 Browser Signers</div>
+          <p class="text-slate-400 text-xs">
+            Use popular browser extensions such as Alby, nos2x, or Flamingo. Click <strong>Login with Extension</strong> to sign a NIP-98 authorization event in 1 click.
+          </p>
+        </div>
+
+        <div class="p-4 rounded-xl bg-brand-card/80 border border-brand-border/60 space-y-2">
+          <div class="font-bold text-white text-sm">NIP-46 Remote Signer (Bunker)</div>
+          <p class="text-slate-400 text-xs">
+            Connect using a remote bunker URI (e.g. <code>bunker://pubkey?relay=wss://...</code>). Your private key remains on your remote hardware device.
+          </p>
+        </div>
+      </div>
+    </div>
+
+    <!-- Section 2: Relays Management -->
+    <div class="space-y-4">
+      <h2 class="text-xl font-bold text-white">Default Target Relays Configuration</h2>
+      <p class="text-xs text-slate-300 leading-relaxed">
+        In your <a href="https://app.bridge.workouse.com" class="text-brand-accent hover:underline font-semibold">Profile Settings</a>, you can define your default target relay pool (e.g. <code>wss://relay.damus.io</code>, <code>wss://nos.lol</code>, <code>wss://purplepag.es</code>).
+      </p>
+      <p class="text-xs text-slate-400">
+        NostrBridge also syncs with your NIP-65 Relay List Metadata to auto-suggest your preferred publishing relays when creating new webhook rules.
+      </p>
+    </div>
+
+    <!-- Section 3: NIP-98 API Tokens -->
+    <div class="space-y-4 border-t border-brand-border/60 pt-6">
+      <h2 class="text-xl font-bold text-white">NIP-98 Authorization Headers for REST Calls</h2>
+      <p class="text-xs text-slate-300 leading-relaxed">
+        To call NostrBridge REST APIs directly from custom scripts, generate a NIP-98 authorization header containing a base64 encoded Kind 27235 Nostr event signed by your key:
+      </p>
+
+      <pre class="p-4 rounded-xl bg-brand-dark/90 text-xs font-mono text-slate-200 border border-brand-border/40 overflow-x-auto">
+curl -X GET https://api.bridge.workouse.com/api/v1/rules \
+  -H "Authorization: Nostr &lt;base64_encoded_kind_27235_event&gt;"
+      </pre>
+    </div>
+  </article>
+</DocLayout>

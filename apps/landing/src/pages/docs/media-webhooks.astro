@@ -1,0 +1,83 @@
+---
+import DocLayout from '../../layouts/DocLayout.astro';
+---
+
+<DocLayout title="Media & Entertainment Webhooks Guide - NostrBridge" currentPath="/docs/media-webhooks">
+  <article class="space-y-8">
+    <div>
+      <div class="inline-flex items-center gap-2 px-3 py-1 rounded-full bg-pink-500/10 border border-pink-500/20 text-xs font-semibold text-pink-400 mb-3">
+        <span>Media & Entertainment Integration</span>
+      </div>
+      <h1 class="text-3xl font-extrabold text-white tracking-tight">
+        Plex, Trakt.tv, Spotify & Servarr Guide
+      </h1>
+      <p class="mt-2 text-slate-400 text-sm leading-relaxed">
+        Share movie scrobbles, music listening activity, TV show downloads, and media library milestones automatically to Nostr.
+      </p>
+
+      <!-- Provider Links Grid -->
+      <div class="grid grid-cols-1 sm:grid-cols-2 gap-4 mt-4">
+        <!-- Plex -->
+        <div class="p-4 rounded-xl bg-brand-card/80 border border-brand-border/60 space-y-2 text-xs">
+          <div class="font-bold text-white flex items-center justify-between">
+            <span>🍿 Plex Media Server</span>
+            <a href="https://plex.tv" target="_blank" rel="noopener noreferrer" class="text-brand-accent hover:underline">plex.tv &rarr;</a>
+          </div>
+          <p class="text-slate-400">Media scrobbling webhooks when playing or finishing movies and TV episodes.</p>
+          <a href="https://support.plex.tv/articles/115002267687-webhooks/" target="_blank" rel="noopener noreferrer" class="text-slate-300 hover:underline block font-mono text-[11px]">
+            Docs: support.plex.tv/articles/webhooks
+          </a>
+        </div>
+
+        <!-- Trakt -->
+        <div class="p-4 rounded-xl bg-brand-card/80 border border-brand-border/60 space-y-2 text-xs">
+          <div class="font-bold text-white flex items-center justify-between">
+            <span>🎬 Trakt.tv</span>
+            <a href="https://trakt.tv" target="_blank" rel="noopener noreferrer" class="text-brand-accent hover:underline">trakt.tv &rarr;</a>
+          </div>
+          <p class="text-slate-400">Tracked movie and TV show watch history webhooks.</p>
+          <a href="https://trakt.docs.apiary.io/" target="_blank" rel="noopener noreferrer" class="text-slate-300 hover:underline block font-mono text-[11px]">
+            Docs: trakt.docs.apiary.io
+          </a>
+        </div>
+
+        <!-- Spotify -->
+        <div class="p-4 rounded-xl bg-brand-card/80 border border-brand-border/60 space-y-2 text-xs">
+          <div class="font-bold text-white flex items-center justify-between">
+            <span>🎵 Spotify</span>
+            <a href="https://spotify.com" target="_blank" rel="noopener noreferrer" class="text-brand-accent hover:underline">spotify.com &rarr;</a>
+          </div>
+          <p class="text-slate-400">Music track scrobbles and now-playing song updates.</p>
+          <a href="https://developer.spotify.com/" target="_blank" rel="noopener noreferrer" class="text-slate-300 hover:underline block font-mono text-[11px]">
+            Docs: developer.spotify.com
+          </a>
+        </div>
+
+        <!-- Servarr -->
+        <div class="p-4 rounded-xl bg-brand-card/80 border border-brand-border/60 space-y-2 text-xs">
+          <div class="font-bold text-white flex items-center justify-between">
+            <span>☁️ Sonarr / Radarr / Lidarr</span>
+            <a href="https://servarr.com" target="_blank" rel="noopener noreferrer" class="text-brand-accent hover:underline">servarr.com &rarr;</a>
+          </div>
+          <p class="text-slate-400">Media import notifications and quality upgrades.</p>
+          <a href="https://wiki.servarr.com/" target="_blank" rel="noopener noreferrer" class="text-slate-300 hover:underline block font-mono text-[11px]">
+            Docs: wiki.servarr.com
+          </a>
+        </div>
+      </div>
+    </div>
+
+    <!-- Template Example -->
+    <div class="space-y-3">
+      <h2 class="text-lg font-bold text-white flex items-center gap-2">
+        <span class="w-6 h-6 rounded-full bg-brand-accent text-white flex items-center justify-center text-xs font-bold">1</span>
+        <span>Plex Movie Watched Template Example</span>
+      </h2>
+      <pre class="p-4 rounded-xl bg-brand-dark/90 text-xs font-mono text-emerald-300 border border-brand-border/40 overflow-x-auto">
+🍿 Watched '&#123;&#123; payload.Metadata.title &#125;&#125;' (&#123;&#123; payload.Metadata.year &#125;&#125;) on Plex!
+
+Synopsis: &#123;&#123; payload.Metadata.summary &#125;&#125;
+      </pre>
+    </div>
+  </article>
+</DocLayout>

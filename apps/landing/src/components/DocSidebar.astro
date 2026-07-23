@@ -1,0 +1,81 @@
+---
+const { currentPath = '/docs' } = Astro.props;
+
+const docNav = [
+  {
+    title: 'Getting Started',
+    links: [
+      { name: 'Documentation Overview', href: '/docs' },
+      { name: 'API Reference (NIP-98)', href: '/docs/api-reference' },
+    ],
+  },
+  {
+    title: 'Developer Tools',
+    links: [
+      { name: 'GitHub Releases & Events', href: '/docs/github-webhooks' },
+      { name: 'GitLab Pushes & Pipelines', href: '/docs/gitlab-webhooks' },
+      { name: 'Bitbucket Repository & PRs', href: '/docs/bitbucket-webhooks' },
+    ],
+  },
+  {
+    title: 'E-Commerce & Payments',
+    links: [
+      { name: 'Stripe Payment Webhooks', href: '/docs/stripe-webhooks' },
+      { name: 'Shopify Store Webhooks', href: '/docs/shopify-webhooks' },
+    ],
+  },
+  {
+    title: 'Communication & Community',
+    links: [
+      { name: 'Discord Server & Bots', href: '/docs/discord-webhooks' },
+      { name: 'Telegram Bot API', href: '/docs/telegram-webhooks' },
+      { name: 'Twitch EventSub Live Streams', href: '/docs/twitch-webhooks' },
+    ],
+  },
+  {
+    title: 'Media, Home & Ops',
+    links: [
+      { name: 'Plex, Trakt, Spotify & Servarr', href: '/docs/media-webhooks' },
+      { name: 'Home Assistant, CI/CD & Ops', href: '/docs/ops-webhooks' },
+      { name: 'RSS & Custom HTTP Webhooks', href: '/docs/rss-custom' },
+    ],
+  },
+  {
+    title: 'Platform & Operations',
+    links: [
+      { name: 'Execution Logs & Debugging', href: '/docs/execution-logs' },
+      { name: 'User Profile & Relays', href: '/docs/user-profile' },
+      { name: 'How to Buy Credits (NIP-57)', href: '/docs/buying-credits' },
+    ],
+  },
+];
+---
+
+<aside class="w-full md:w-64 flex-shrink-0 space-y-6">
+  {docNav.map((section) => (
+    <div class="space-y-2">
+      <h3 class="text-xs font-extrabold uppercase tracking-wider text-slate-400 px-3">
+        {section.title}
+      </h3>
+      <ul class="space-y-1">
+        {section.links.map((link) => {
+          const isActive = currentPath === link.href;
+          return (
+            <li>
+              <a
+                href={link.href}
+                class={`block px-3 py-2 rounded-xl text-xs font-semibold transition-all ${
+                  isActive
+                    ? 'bg-brand-accent/20 text-brand-accent border border-brand-accent/30 font-bold'
+                    : 'text-slate-400 hover:text-white hover:bg-brand-card/60'
+                }`}
+              >
+                {link.name}
+              </a>
+            </li>
+          );
+        })}
+      </ul>
+    </div>
+  ))}
+</aside>

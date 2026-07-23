@@ -1,0 +1,18 @@
+# ======================================================
+# Cloudflare Worker Local Dev Secrets Template
+# Copy this file to apps/api/.dev.vars for local wrangler dev
+# WARNING: NEVER commit .dev.vars containing actual production keys!
+# ======================================================
+
+# AES-256 Secret Encryption Key (32-byte / 256-bit string or hex for encrypting user NSECs at rest)
+ENCRYPTION_KEY="your-32-byte-secret-encryption-key-here"
+
+# JWT Secret Key for authenticating API session tokens
+JWT_SECRET="your-jwt-auth-signing-secret-here"
+
+# Public Default Nostr Relays (Comma-separated)
+NOSTR_RELAY_POOL="wss://relay.damus.io,wss://nos.lol,wss://relay.nostr.band"
+
+# Optional: Lightning payment / Zap provider API keys (if configured)
+LNBITS_API_KEY=""
+LNURL_PAY_ENDPOINT=""

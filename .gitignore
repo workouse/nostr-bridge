@@ -1,0 +1,52 @@
+# Dependencies
+node_modules/
+.pnpm-store/
+
+# Build Outputs & Generated Files
+dist/
+.astro/
+.wrangler/
+.out/
+build/
+*.tsbuildinfo
+
+# Environment & Secret Files (Ignore real secrets, preserve template dist/example files)
+.env
+.env.local
+.env.development.local
+.env.test.local
+.env.production.local
+.env.*
+.dev.vars
+.dev.vars.local
+.dev.vars.*
+
+# Whitelist template files
+!.env.dist
+!.env.example
+!.dev.vars.dist
+!.dev.vars.example
+
+# Logs & Temporary Files
+*.log
+npm-debug.log*
+yarn-debug.log*
+pnpm-debug.log*
+lerna-debug.log*
+.tmp/
+*.tmp
+
+# SQLite & Local Storage databases
+*.sqlite
+*.sqlite3
+*.db
+
+# Operating System & IDE Files
+.DS_Store
+Thumbs.db
+.vscode/*
+!.vscode/extensions.json
+!.vscode/settings.json
+.idea/
+*.swp
+*.swo

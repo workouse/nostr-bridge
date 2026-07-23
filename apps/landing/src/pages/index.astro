@@ -1,0 +1,41 @@
+---
+import Layout from '../layouts/Layout.astro';
+import Hero from '../components/Hero.astro';
+import FeatureGrid from '../components/FeatureGrid.astro';
+import SupportedNips from '../components/SupportedNips.astro';
+import SupportedNoteKinds from '../components/SupportedNoteKinds.astro';
+import PricingGrid from '../components/PricingGrid.astro';
+import WhoWeAre from '../components/WhoWeAre.astro';
+import FaqSection from '../components/FaqSection.astro';
+import { WebhookPreview } from '../components/WebhookPreview';
+import { ZapCalculator } from '../components/ZapCalculator';
+---
+
+<Layout title="NostrBridge - Connect Webhooks to Nostr Relays in Seconds">
+  <!-- Hero Section with Flow Diagram -->
+  <Hero />
+
+  <!-- Live Webhook to Nostr Event Preview Demo -->
+  <WebhookPreview client:load />
+
+  <!-- Feature Grid -->
+  <FeatureGrid />
+
+  <!-- Supported Nostr NIPs Standards -->
+  <SupportedNips />
+
+  <!-- Supported Note Kinds Grid -->
+  <SupportedNoteKinds />
+
+  <!-- Interactive Zap Calculator -->
+  <ZapCalculator client:visible />
+
+  <!-- Pricing Tiers Grid -->
+  <PricingGrid />
+
+  <!-- Who We Are (Workouse Studio) -->
+  <WhoWeAre />
+
+  <!-- Frequently Asked Questions -->
+  <FaqSection />
+</Layout>
