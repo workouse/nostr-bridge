@@ -280,6 +280,21 @@ async function processWebhookExecution(
     )
       .bind(creditsDeducted, createdAt, user.pubkey)
       .run();
+
+    const txId = crypto.randomUUID();
+    await env.DB.prepare(
+      `INSERT INTO billing_transactions (id, user_pubkey, type, amount_sats, description, reference_id, metadata, created_at)
+       VALUES (?, ?, 'WEBHOOK_SHARE', ?, ?, ?, NULL, ?)`,
+    )
+      .bind(
+        txId,
+        user.pubkey,
+        -creditsDeducted,
+        `Webhook note share for rule "${rule.name}"`,
+        logId,
+        createdAt,
+      )
+      .run();
   } else {
     await env.DB.prepare(
       `UPDATE users SET total_shares_count = total_shares_count + 1, updated_at = ? WHERE pubkey = ?`,

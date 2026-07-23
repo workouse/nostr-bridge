@@ -2,7 +2,39 @@ import React, { useState, useEffect } from "react";
 import { useAuth } from "../context/AuthContext";
 import { apiRequest } from "../lib/api";
 import { QRCodeSVG } from "qrcode.react";
-import { Zap, Shield, Check, Copy, RefreshCw, X, QrCode } from "lucide-react";
+import {
+  Zap,
+  Shield,
+  Check,
+  Copy,
+  RefreshCw,
+  X,
+  QrCode,
+  History,
+  ArrowDownLeft,
+  ChevronLeft,
+  ChevronRight,
+  CreditCard,
+  Layers,
+  Send,
+} from "lucide-react";
+
+interface BillingTransactionItem {
+  id: string;
+  user_pubkey: string;
+  type: "TOPUP" | "PREMIUM_PURCHASE" | "ENDPOINT_CREATION" | "WEBHOOK_SHARE";
+  amount_sats: number;
+  description: string;
+  reference_id?: string | null;
+  created_at: string;
+}
+
+interface HistoryPagination {
+  page: number;
+  limit: number;
+  total: number;
+  totalPages: number;
+}
 
 export const BillingPage: React.FC = () => {
   const { user, refreshUser } = useAuth();
@@ -14,6 +46,54 @@ export const BillingPage: React.FC = () => {
   const [pollInterval, setPollInterval] = useState<ReturnType<
     typeof setInterval
   > | null>(null);
+
+  // History state
+  const [transactions, setTransactions] = useState<BillingTransactionItem[]>(
+    [],
+  );
+  const [historySummary, setHistorySummary] = useState<{
+    total_paid_sats: number;
+    total_spent_sats: number;
+  }>({ total_paid_sats: 0, total_spent_sats: 0 });
+  const [historyPagination, setHistoryPagination] = useState<HistoryPagination>(
+    {
+      page: 1,
+      limit: 10,
+      total: 0,
+      totalPages: 1,
+    },
+  );
+  const [typeFilter, setTypeFilter] = useState<string>("");
+  const [historyLoading, setHistoryLoading] = useState<boolean>(true);
+
+  const fetchHistory = async (page = 1, type = typeFilter): Promise<void> => {
+    setHistoryLoading(true);
+    try {
+      let query = `/api/v1/billing/history?page=${page}&limit=${historyPagination.limit}`;
+      if (type) query += `&type=${type}`;
+
+      const res = await apiRequest<{
+        success: boolean;
+        transactions: BillingTransactionItem[];
+        summary: { total_paid_sats: number; total_spent_sats: number };
+        pagination: HistoryPagination;
+      }>(query);
+
+      if (res.success) {
+        setTransactions(res.transactions || []);
+        setHistorySummary(res.summary);
+        setHistoryPagination(res.pagination);
+      }
+    } catch (_e) {
+      // quiet fallback
+    } finally {
+      setHistoryLoading(false);
+    }
+  };
+
+  useEffect(() => {
+    fetchHistory(1, typeFilter);
+  }, [typeFilter]);
 
   const fetchInvoice = async (
     amountSats: number,
@@ -67,6 +147,7 @@ export const BillingPage: React.FC = () => {
           setBolt11Invoice(null);
           setPaymentHash(null);
           await refreshUser();
+          await fetchHistory(1);
           alert(
             "⚡ Lightning payment verified! Your credit balance has been updated.",
           );
@@ -90,6 +171,35 @@ export const BillingPage: React.FC = () => {
     setTimeout(() => setCopiedInvoice(false), 2000);
   };
 
+  const getTypeBadge = (type: string): JSX.Element => {
+    switch (type) {
+      case "TOPUP":
+        return (
+          <span className="inline-flex items-center gap-1 text-emerald-400 text-xs bg-emerald-500/10 px-2.5 py-1 rounded-full border border-emerald-500/20 font-medium">
+            <ArrowDownLeft className="w-3.5 h-3.5" /> Top-Up
+          </span>
+        );
+      case "PREMIUM_PURCHASE":
+        return (
+          <span className="inline-flex items-center gap-1 text-purple-400 text-xs bg-purple-500/10 px-2.5 py-1 rounded-full border border-purple-500/20 font-medium">
+            <CreditCard className="w-3.5 h-3.5" /> Premium
+          </span>
+        );
+      case "ENDPOINT_CREATION":
+        return (
+          <span className="inline-flex items-center gap-1 text-indigo-400 text-xs bg-indigo-500/10 px-2.5 py-1 rounded-full border border-indigo-500/20 font-medium">
+            <Layers className="w-3.5 h-3.5" /> Endpoint Fee
+          </span>
+        );
+      default:
+        return (
+          <span className="inline-flex items-center gap-1 text-amber-400 text-xs bg-amber-500/10 px-2.5 py-1 rounded-full border border-amber-500/20 font-medium">
+            <Send className="w-3.5 h-3.5" /> Webhook Note
+          </span>
+        );
+    }
+  };
+
   return (
     <div className="space-y-8 max-w-7xl mx-auto">
       {/* Header */}
@@ -98,8 +208,8 @@ export const BillingPage: React.FC = () => {
           Billing & Credits
         </h2>
         <p className="text-sm text-gray-400">
-          Manage your account tier, monitor usage, and top up your prepaid
-          Lightning sats balance.
+          Manage your account tier, monitor usage, top up sats, and review full
+          spend history.
         </p>
       </div>
 
@@ -307,6 +417,173 @@ export const BillingPage: React.FC = () => {
               </button>
             </div>
           </div>
+        </div>
+      </div>
+
+      {/* Spend & Transaction History Section */}
+      <div className="space-y-4 pt-4 border-t border-gray-800/80">
+        <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4">
+          <div className="flex items-center gap-2.5">
+            <div className="w-8 h-8 rounded-xl bg-purple-500/10 text-purple-400 flex items-center justify-center border border-purple-500/20">
+              <History className="w-4 h-4" />
+            </div>
+            <div>
+              <h3 className="text-base font-semibold text-white">
+                Spend & Transaction History
+              </h3>
+              <p className="text-xs text-gray-400">
+                Detailed ledger of all Lightning payments and usage charges.
+              </p>
+            </div>
+          </div>
+
+          {/* History summary chips */}
+          <div className="flex items-center gap-3">
+            <div className="px-3 py-1.5 bg-[#111827]/80 border border-gray-800 rounded-xl text-xs flex items-center gap-2">
+              <span className="text-gray-400">Lifetime Paid:</span>
+              <span className="text-emerald-400 font-mono font-semibold">
+                +{historySummary.total_paid_sats.toLocaleString()} sats
+              </span>
+            </div>
+            <div className="px-3 py-1.5 bg-[#111827]/80 border border-gray-800 rounded-xl text-xs flex items-center gap-2">
+              <span className="text-gray-400">Lifetime Spent:</span>
+              <span className="text-rose-400 font-mono font-semibold">
+                -{historySummary.total_spent_sats.toLocaleString()} sats
+              </span>
+            </div>
+          </div>
+        </div>
+
+        {/* Filter Pills */}
+        <div className="flex flex-wrap items-center gap-2 pt-1">
+          {[
+            { label: "All Transactions", value: "" },
+            { label: "Top-Ups", value: "TOPUP" },
+            { label: "Subscriptions", value: "PREMIUM_PURCHASE" },
+            { label: "Endpoint Fees", value: "ENDPOINT_CREATION" },
+            { label: "Webhook Usage", value: "WEBHOOK_SHARE" },
+          ].map((tab) => (
+            <button
+              key={tab.value}
+              onClick={() => setTypeFilter(tab.value)}
+              className={`px-3 py-1.5 text-xs font-medium rounded-xl border transition-colors ${
+                typeFilter === tab.value
+                  ? "bg-purple-600 text-white border-purple-500 shadow-md shadow-purple-600/20"
+                  : "bg-gray-900/60 text-gray-400 border-gray-800 hover:text-white hover:border-gray-700"
+              }`}
+            >
+              {tab.label}
+            </button>
+          ))}
+        </div>
+
+        {/* Transactions Table */}
+        <div className="bg-[#111827]/70 border border-gray-800 rounded-2xl overflow-hidden shadow-xl">
+          {historyLoading ? (
+            <div className="p-8 text-center text-sm text-gray-400 flex items-center justify-center gap-2">
+              <RefreshCw className="w-4 h-4 animate-spin text-purple-400" />
+              <span>Loading transaction history...</span>
+            </div>
+          ) : transactions.length === 0 ? (
+            <div className="p-12 text-center space-y-2">
+              <History className="w-8 h-8 text-gray-600 mx-auto" />
+              <p className="text-sm font-medium text-gray-300">
+                No billing transactions found
+              </p>
+              <p className="text-xs text-gray-500">
+                Transactions will appear here when you top up sats or trigger
+                webhooks.
+              </p>
+            </div>
+          ) : (
+            <div className="overflow-x-auto">
+              <table className="w-full text-left text-xs text-gray-300">
+                <thead className="bg-gray-950/80 border-b border-gray-800 text-gray-400 uppercase font-semibold text-[10px] tracking-wider">
+                  <tr>
+                    <th className="px-6 py-3.5">Date & Time</th>
+                    <th className="px-6 py-3.5">Type</th>
+                    <th className="px-6 py-3.5">Description</th>
+                    <th className="px-6 py-3.5 text-right">Amount</th>
+                  </tr>
+                </thead>
+                <tbody className="divide-y divide-gray-800/60">
+                  {transactions.map((tx) => {
+                    const isCredit = tx.amount_sats > 0;
+                    return (
+                      <tr
+                        key={tx.id}
+                        className="hover:bg-gray-800/30 transition-colors"
+                      >
+                        <td className="px-6 py-4 font-mono text-gray-400 whitespace-nowrap">
+                          {new Date(tx.created_at).toLocaleString(undefined, {
+                            dateStyle: "medium",
+                            timeStyle: "short",
+                          })}
+                        </td>
+                        <td className="px-6 py-4 whitespace-nowrap">
+                          {getTypeBadge(tx.type)}
+                        </td>
+                        <td className="px-6 py-4">
+                          <div className="space-y-0.5">
+                            <p className="font-medium text-white">
+                              {tx.description}
+                            </p>
+                            {tx.reference_id && (
+                              <p className="text-[11px] font-mono text-gray-500 truncate max-w-xs">
+                                Ref: {tx.reference_id}
+                              </p>
+                            )}
+                          </div>
+                        </td>
+                        <td className="px-6 py-4 text-right font-mono font-bold whitespace-nowrap">
+                          <span
+                            className={
+                              isCredit ? "text-emerald-400" : "text-rose-400"
+                            }
+                          >
+                            {isCredit
+                              ? `+${tx.amount_sats.toLocaleString()}`
+                              : tx.amount_sats.toLocaleString()}{" "}
+                            <span className="text-gray-500 font-normal text-[10px]">
+                              sats
+                            </span>
+                          </span>
+                        </td>
+                      </tr>
+                    );
+                  })}
+                </tbody>
+              </table>
+            </div>
+          )}
+
+          {/* History Pagination Footer */}
+          {historyPagination.totalPages > 1 && (
+            <div className="bg-gray-950/60 border-t border-gray-800 px-6 py-3.5 flex items-center justify-between">
+              <span className="text-xs text-gray-400">
+                Page {historyPagination.page} of {historyPagination.totalPages}{" "}
+                ({historyPagination.total} total)
+              </span>
+              <div className="flex items-center gap-2">
+                <button
+                  disabled={historyPagination.page <= 1}
+                  onClick={() => fetchHistory(historyPagination.page - 1)}
+                  className="p-1.5 bg-gray-900 border border-gray-800 rounded-lg text-gray-300 hover:text-white disabled:opacity-40 disabled:cursor-not-allowed transition-colors"
+                >
+                  <ChevronLeft className="w-4 h-4" />
+                </button>
+                <button
+                  disabled={
+                    historyPagination.page >= historyPagination.totalPages
+                  }
+                  onClick={() => fetchHistory(historyPagination.page + 1)}
+                  className="p-1.5 bg-gray-900 border border-gray-800 rounded-lg text-gray-300 hover:text-white disabled:opacity-40 disabled:cursor-not-allowed transition-colors"
+                >
+                  <ChevronRight className="w-4 h-4" />
+                </button>
+              </div>
+            </div>
+          )}
         </div>
       </div>
 

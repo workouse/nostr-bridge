@@ -1,6 +1,7 @@
 ## 📝 Pull Request Overview
 
 ### Summary of Changes
+
 - Briefly describe the problem solved or feature added.
 - Link relevant issues (e.g., `Fixes #123`).
 
@@ -24,5 +25,6 @@
 ## 🧪 How Has This Been Tested?
 
 Describe the test coverage and manual verification steps performed:
+
 1. `pnpm test` output summary
 2. Local Wrangler execution check (`pnpm dev` or `wrangler d1 migrations apply`)

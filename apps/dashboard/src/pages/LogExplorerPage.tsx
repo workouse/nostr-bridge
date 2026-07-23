@@ -10,6 +10,10 @@ import {
   Layers,
   Code,
   Radio,
+  RotateCw,
+  Send,
+  Server,
+  RefreshCw,
 } from "lucide-react";
 
 interface WebhookLogItem {
@@ -22,6 +26,13 @@ interface WebhookLogItem {
   delivery_details: unknown;
   credits_deducted: number;
   created_at: string;
+}
+
+interface RelayPublishResult {
+  relay: string;
+  success: boolean;
+  message?: string;
+  roundtripMs?: number;
 }
 
 interface PaginationMeta {
@@ -45,6 +56,97 @@ export const LogExplorerPage: React.FC = () => {
   const [activeTab, setActiveTab] = useState<"payload" | "event" | "relays">(
     "payload",
   );
+  const [isResharing, setIsResharing] = useState<boolean>(false);
+  const [reshareMessage, setReshareMessage] = useState<{
+    type: "success" | "error";
+    text: string;
+  } | null>(null);
+  const [showRawRelayJson, setShowRawRelayJson] = useState<boolean>(false);
+
+  const getRelayDeliveryList = (details: unknown): RelayPublishResult[] => {
+    if (Array.isArray(details)) {
+      return details.filter(
+        (item) =>
+          item &&
+          typeof item === "object" &&
+          "relay" in item &&
+          typeof (item as RelayPublishResult).relay === "string",
+      ) as RelayPublishResult[];
+    }
+    return [];
+  };
+
+  const handleReshare = async (
+    logId: string,
+    scope: "failed" | "all" = "failed",
+    customRelays?: string[],
+  ): Promise<void> => {
+    setIsResharing(true);
+    setReshareMessage(null);
+    try {
+      const res = await apiRequest<{
+        success: boolean;
+        message: string;
+        status: "SUCCESS" | "FAILED";
+        delivery_details: unknown;
+        error?: string;
+      }>(`/api/v1/logs/${logId}/retry`, {
+        method: "POST",
+        body: JSON.stringify({
+          scope,
+          ...(customRelays ? { relays: customRelays } : {}),
+        }),
+      });
+
+      if (res.success) {
+        setReshareMessage({
+          type: "success",
+          text: res.message || "Event successfully reshared to target relays!",
+        });
+
+        setSelectedLog((prev) =>
+          prev && prev.id === logId
+            ? {
+                ...prev,
+                status: res.status,
+                delivery_details: res.delivery_details,
+              }
+            : prev,
+        );
+
+        setLogs((prevLogs) =>
+          prevLogs.map((item) =>
+            item.id === logId
+              ? {
+                  ...item,
+                  status: res.status,
+                  delivery_details: res.delivery_details,
+                }
+              : item,
+          ),
+        );
+      } else {
+        setReshareMessage({
+          type: "error",
+          text: res.error || "Failed to reshare event to relays.",
+        });
+      }
+    } catch (err) {
+      const errMsg = err instanceof Error ? err.message : String(err);
+      setReshareMessage({
+        type: "error",
+        text: errMsg || "Failed to reshare event.",
+      });
+    } finally {
+      setIsResharing(false);
+    }
+  };
+
+  const openLogDetail = (log: WebhookLogItem): void => {
+    setSelectedLog(log);
+    setReshareMessage(null);
+    setShowRawRelayJson(false);
+  };
 
   const fetchLogs = async (page = 1, status = statusFilter): Promise<void> => {
     setLoading(true);
@@ -157,7 +259,7 @@ export const LogExplorerPage: React.FC = () => {
                 {logs.map((log) => (
                   <tr
                     key={log.id}
-                    onClick={() => setSelectedLog(log)}
+                    onClick={() => openLogDetail(log)}
                     className="hover:bg-gray-800/40 cursor-pointer transition-colors"
                   >
                     <td className="py-4 px-6 text-gray-300 font-mono">
@@ -176,7 +278,7 @@ export const LogExplorerPage: React.FC = () => {
                       <button
                         onClick={(e) => {
                           e.stopPropagation();
-                          setSelectedLog(log);
+                          openLogDetail(log);
                         }}
                         className="px-3 py-1.5 bg-gray-800 hover:bg-gray-700 text-gray-200 rounded-lg text-xs font-medium transition-colors"
                       >
@@ -300,10 +402,156 @@ export const LogExplorerPage: React.FC = () => {
               )}
 
               {activeTab === "relays" && (
-                <div className="bg-gray-950 p-4 rounded-xl border border-gray-800 font-mono text-xs text-gray-300 overflow-x-auto">
-                  <pre>
-                    {JSON.stringify(selectedLog.delivery_details, null, 2)}
-                  </pre>
+                <div className="space-y-4">
+                  {/* Reshare Action Control Bar */}
+                  <div className="bg-gray-900/90 p-4 rounded-xl border border-gray-800 flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+                    <div>
+                      <h4 className="text-xs font-semibold text-gray-200 flex items-center gap-2">
+                        <RotateCw className="w-4 h-4 text-purple-400" /> Event
+                        Reshare / Rebroadcast
+                      </h4>
+                      <p className="text-[11px] text-gray-400 mt-0.5">
+                        Reshare this signed Nostr event directly to relays.
+                      </p>
+                    </div>
+
+                    <div className="flex items-center gap-2">
+                      <button
+                        onClick={() => handleReshare(selectedLog.id, "failed")}
+                        disabled={isResharing || !selectedLog.generated_event}
+                        className="px-3 py-1.5 bg-purple-600 hover:bg-purple-500 disabled:opacity-50 text-white rounded-lg text-xs font-medium transition-colors flex items-center gap-1.5 shadow-lg shadow-purple-500/20"
+                      >
+                        {isResharing ? (
+                          <RefreshCw className="w-3.5 h-3.5 animate-spin" />
+                        ) : (
+                          <Send className="w-3.5 h-3.5" />
+                        )}
+                        Reshare Failed Relays
+                      </button>
+
+                      <button
+                        onClick={() => handleReshare(selectedLog.id, "all")}
+                        disabled={isResharing || !selectedLog.generated_event}
+                        className="px-3 py-1.5 bg-gray-800 hover:bg-gray-700 disabled:opacity-50 text-gray-200 rounded-lg text-xs font-medium transition-colors flex items-center gap-1.5"
+                      >
+                        Reshare All
+                      </button>
+                    </div>
+                  </div>
+
+                  {/* Reshare Alert Message */}
+                  {reshareMessage && (
+                    <div
+                      className={`p-3 rounded-xl border text-xs flex items-center justify-between gap-2 ${
+                        reshareMessage.type === "success"
+                          ? "bg-emerald-500/10 border-emerald-500/30 text-emerald-300"
+                          : "bg-rose-500/10 border-rose-500/30 text-rose-300"
+                      }`}
+                    >
+                      <div className="flex items-center gap-2">
+                        {reshareMessage.type === "success" ? (
+                          <CheckCircle2 className="w-4 h-4 text-emerald-400 shrink-0" />
+                        ) : (
+                          <AlertTriangle className="w-4 h-4 text-rose-400 shrink-0" />
+                        )}
+                        <span>{reshareMessage.text}</span>
+                      </div>
+                      <button
+                        onClick={() => setReshareMessage(null)}
+                        className="p-1 hover:bg-white/10 rounded transition-colors"
+                      >
+                        <X className="w-3.5 h-3.5" />
+                      </button>
+                    </div>
+                  )}
+
+                  {/* View Mode Toggle */}
+                  <div className="flex items-center justify-between text-xs text-gray-400 px-1">
+                    <span>Relay Delivery Breakdown</span>
+                    <button
+                      onClick={() => setShowRawRelayJson(!showRawRelayJson)}
+                      className="hover:text-gray-200 underline font-mono text-[11px]"
+                    >
+                      {showRawRelayJson
+                        ? "Show Structured View"
+                        : "Show Raw JSON"}
+                    </button>
+                  </div>
+
+                  {showRawRelayJson ? (
+                    <div className="bg-gray-950 p-4 rounded-xl border border-gray-800 font-mono text-xs text-gray-300 overflow-x-auto">
+                      <pre>
+                        {JSON.stringify(selectedLog.delivery_details, null, 2)}
+                      </pre>
+                    </div>
+                  ) : (
+                    <div className="space-y-2.5">
+                      {getRelayDeliveryList(selectedLog.delivery_details)
+                        .length === 0 ? (
+                        <div className="bg-gray-950/60 p-6 rounded-xl border border-gray-800 text-center text-xs text-gray-500">
+                          No per-relay delivery responses recorded.
+                        </div>
+                      ) : (
+                        getRelayDeliveryList(selectedLog.delivery_details).map(
+                          (relayRes, idx) => (
+                            <div
+                              key={relayRes.relay || idx}
+                              className="bg-gray-950 p-3.5 rounded-xl border border-gray-800/80 flex flex-col sm:flex-row sm:items-center justify-between gap-3 hover:border-gray-700/80 transition-colors"
+                            >
+                              <div className="flex items-center gap-3 overflow-hidden">
+                                <Server className="w-4 h-4 text-gray-400 shrink-0" />
+                                <div className="min-w-0">
+                                  <div className="font-mono text-xs font-semibold text-gray-200 truncate">
+                                    {relayRes.relay}
+                                  </div>
+                                  {relayRes.message && (
+                                    <div className="text-[11px] text-gray-400 mt-0.5 truncate">
+                                      {relayRes.message}
+                                    </div>
+                                  )}
+                                </div>
+                              </div>
+
+                              <div className="flex items-center gap-3 shrink-0 self-end sm:self-auto">
+                                {typeof relayRes.roundtripMs === "number" && (
+                                  <span className="text-[11px] font-mono text-gray-400 bg-gray-900 px-2 py-0.5 rounded border border-gray-800">
+                                    {relayRes.roundtripMs}ms
+                                  </span>
+                                )}
+
+                                {relayRes.success ? (
+                                  <span className="inline-flex items-center gap-1 text-emerald-400 text-xs bg-emerald-500/10 px-2.5 py-0.5 rounded-full border border-emerald-500/20 font-medium">
+                                    <CheckCircle2 className="w-3.5 h-3.5" /> OK
+                                  </span>
+                                ) : (
+                                  <span className="inline-flex items-center gap-1 text-rose-400 text-xs bg-rose-500/10 px-2.5 py-0.5 rounded-full border border-rose-500/20 font-medium">
+                                    <XCircle className="w-3.5 h-3.5" /> Failed
+                                  </span>
+                                )}
+
+                                {!relayRes.success &&
+                                  Boolean(selectedLog.generated_event) && (
+                                    <button
+                                      onClick={() =>
+                                        handleReshare(
+                                          selectedLog.id,
+                                          "failed",
+                                          [relayRes.relay],
+                                        )
+                                      }
+                                      disabled={isResharing}
+                                      className="px-2.5 py-1 bg-rose-500/10 hover:bg-rose-500/20 text-rose-300 border border-rose-500/30 rounded-lg text-xs font-medium transition-colors"
+                                    >
+                                      Retry
+                                    </button>
+                                  )}
+                              </div>
+                            </div>
+                          ),
+                        )
+                      )}
+                    </div>
+                  )}
                 </div>
               )}
             </div>

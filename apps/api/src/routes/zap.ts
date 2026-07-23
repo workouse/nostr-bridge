@@ -176,14 +176,30 @@ async function handleZapCallback(c: Context<AppEnv>): Promise<Response> {
   }
 
   const now = new Date().toISOString();
+  const txId = crypto.randomUUID();
+  const txType = tier === "PREMIUM" ? "PREMIUM_PURCHASE" : "TOPUP";
+  const desc =
+    tier === "PREMIUM"
+      ? "Premium Subscription Upgrade (30 Days)"
+      : `Lightning Top-Up of ${amountSats} sats`;
 
-  // Register pending invoice in D1
+  // Register pending invoice in D1 billing_transactions
   if (c.env?.DB) {
     await c.env.DB.prepare(
-      `INSERT INTO zap_invoices (payment_hash, user_pubkey, amount_sats, status, verify_url, created_at)
-       VALUES (?, ?, ?, 'PENDING', ?, ?)`,
+      `INSERT INTO billing_transactions (id, user_pubkey, type, status, amount_sats, description, payment_hash, verify_url, created_at, updated_at)
+       VALUES (?, ?, ?, 'PENDING', ?, ?, ?, ?, ?, ?)`,
     )
-      .bind(paymentHash, userPubkey, amountSats, verifyUrl || null, now)
+      .bind(
+        txId,
+        userPubkey,
+        txType,
+        amountSats,
+        desc,
+        paymentHash,
+        verifyUrl || null,
+        now,
+        now,
+      )
       .run();
   }
 
@@ -213,11 +229,11 @@ async function handleZapStatus(c: Context<AppEnv>): Promise<Response> {
   }
 
   const invoice = await c.env.DB.prepare(
-    "SELECT * FROM zap_invoices WHERE payment_hash = ?",
+    "SELECT * FROM billing_transactions WHERE payment_hash = ?",
   )
     .bind(paymentHash)
     .first<{
-      payment_hash: string;
+      id: string;
       user_pubkey: string;
       amount_sats: number;
       status: string;
@@ -252,9 +268,9 @@ async function handleZapStatus(c: Context<AppEnv>): Promise<Response> {
           const nowIso = new Date().toISOString();
 
           await c.env.DB.prepare(
-            "UPDATE zap_invoices SET status = 'PAID' WHERE payment_hash = ?",
+            "UPDATE billing_transactions SET status = 'PAID', updated_at = ? WHERE payment_hash = ?",
           )
-            .bind(paymentHash)
+            .bind(nowIso, paymentHash)
             .run();
 
           await c.env.DB.prepare(
@@ -336,10 +352,10 @@ async function handleZapVerify(c: Context<AppEnv>): Promise<Response> {
 
   if (c.env?.DB && paymentHash) {
     const existingInvoice = await c.env.DB.prepare(
-      "SELECT * FROM zap_invoices WHERE payment_hash = ?",
+      "SELECT * FROM billing_transactions WHERE payment_hash = ?",
     )
       .bind(paymentHash)
-      .first<{ payment_hash: string; amount_sats: number; status: string }>();
+      .first<{ id: string; amount_sats: number; status: string }>();
 
     if (existingInvoice) {
       if (existingInvoice.status === "PAID") {
@@ -352,9 +368,9 @@ async function handleZapVerify(c: Context<AppEnv>): Promise<Response> {
 
       invoiceAmountSats = existingInvoice.amount_sats;
       await c.env.DB.prepare(
-        "UPDATE zap_invoices SET status = 'PAID' WHERE payment_hash = ?",
+        "UPDATE billing_transactions SET status = 'PAID', updated_at = ? WHERE payment_hash = ?",
       )
-        .bind(paymentHash)
+        .bind(nowIso, paymentHash)
         .run();
     }
   }
@@ -396,6 +412,29 @@ async function handleZapVerify(c: Context<AppEnv>): Promise<Response> {
         .bind(invoiceAmountSats, newTier, nowIso, recipientPubkey)
         .run();
     }
+  }
+
+  if (c.env?.DB && !paymentHash) {
+    const txId = crypto.randomUUID();
+    const txType = isPremiumUpgrade ? "PREMIUM_PURCHASE" : "TOPUP";
+    const desc = isPremiumUpgrade
+      ? "Premium Subscription Upgrade (30 Days)"
+      : `Lightning Top-Up of ${invoiceAmountSats} sats`;
+
+    await c.env.DB.prepare(
+      `INSERT INTO billing_transactions (id, user_pubkey, type, status, amount_sats, description, payment_hash, created_at, updated_at)
+       VALUES (?, ?, ?, 'PAID', ?, ?, NULL, ?, ?)`,
+    )
+      .bind(
+        txId,
+        recipientPubkey,
+        txType,
+        invoiceAmountSats,
+        desc,
+        nowIso,
+        nowIso,
+      )
+      .run();
   }
 
   const updatedUser = c.env?.DB

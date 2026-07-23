@@ -2,6 +2,11 @@ import { Hono } from "hono";
 import { z } from "zod";
 import type { AppEnv } from "../types";
 import { requireAuth } from "../middleware/auth";
+import {
+  broadcastToRelays,
+  type RelayPublishResult,
+  type SignedNostrEvent,
+} from "@nostrbridge/nostr";
 
 export const logsRouter = new Hono<AppEnv>();
 
@@ -136,5 +141,190 @@ logsRouter.get("/", async (c) => {
       total,
       totalPages,
     },
+  });
+});
+
+const LogRetrySchema = z.object({
+  scope: z.enum(["failed", "all"]).optional().default("failed"),
+  relays: z.array(z.string()).optional(),
+});
+
+// POST /api/v1/logs/:id/retry - Reshare / retry broadcasting event for a specific log
+logsRouter.post("/:id/retry", async (c) => {
+  const userPubkey = c.get("userPubkey");
+  const logId = c.req.param("id");
+
+  let body: { scope?: "failed" | "all"; relays?: string[] } = {};
+  try {
+    const rawBody = await c.req.json();
+    const parseResult = LogRetrySchema.safeParse(rawBody);
+    if (parseResult.success) {
+      body = parseResult.data;
+    }
+  } catch (_e) {
+    // Body is optional
+  }
+
+  // Fetch log ensuring it belongs to user
+  const logSql = `
+    SELECT 
+      l.id,
+      l.rule_id,
+      l.status,
+      l.generated_event,
+      l.delivery_details,
+      r.target_relays
+    FROM webhook_logs l
+    JOIN rules r ON l.rule_id = r.id
+    WHERE l.id = ? AND r.user_pubkey = ?
+  `;
+
+  const logRecord = await c.env.DB.prepare(logSql)
+    .bind(logId, userPubkey)
+    .first<{
+      id: string;
+      rule_id: string;
+      status: string;
+      generated_event: string | null;
+      delivery_details: string | null;
+      target_relays: string;
+    }>();
+
+  if (!logRecord) {
+    return c.json(
+      {
+        success: false,
+        error: "Execution log not found or access denied",
+      },
+      404,
+    );
+  }
+
+  if (!logRecord.generated_event) {
+    return c.json(
+      {
+        success: false,
+        error: "No signed Nostr event exists for this log to reshare",
+      },
+      400,
+    );
+  }
+
+  let signedEvent: SignedNostrEvent;
+  try {
+    signedEvent =
+      typeof logRecord.generated_event === "string"
+        ? JSON.parse(logRecord.generated_event)
+        : (logRecord.generated_event as unknown as SignedNostrEvent);
+  } catch (_e) {
+    return c.json(
+      {
+        success: false,
+        error: "Invalid signed Nostr event data in log",
+      },
+      400,
+    );
+  }
+
+  let existingDetails: RelayPublishResult[] = [];
+  try {
+    if (logRecord.delivery_details) {
+      existingDetails =
+        typeof logRecord.delivery_details === "string"
+          ? JSON.parse(logRecord.delivery_details)
+          : (logRecord.delivery_details as unknown as RelayPublishResult[]);
+    }
+  } catch (_e) {
+    existingDetails = [];
+  }
+
+  // Determine target relays to broadcast to
+  let targetRelays: string[] = [];
+
+  if (body.relays && Array.isArray(body.relays) && body.relays.length > 0) {
+    targetRelays = body.relays;
+  } else if (body.scope === "failed") {
+    // Find relays where success was false
+    if (Array.isArray(existingDetails) && existingDetails.length > 0) {
+      targetRelays = existingDetails
+        .filter(
+          (r) =>
+            r &&
+            typeof r === "object" &&
+            "relay" in r &&
+            r.success === false &&
+            typeof r.relay === "string",
+        )
+        .map((r) => r.relay);
+    }
+    // If no failed relays found in details, fallback to all rule target relays
+    if (targetRelays.length === 0) {
+      try {
+        targetRelays =
+          typeof logRecord.target_relays === "string"
+            ? JSON.parse(logRecord.target_relays)
+            : logRecord.target_relays;
+      } catch (_e) {
+        targetRelays = [];
+      }
+    }
+  } else {
+    // scope === "all"
+    try {
+      targetRelays =
+        typeof logRecord.target_relays === "string"
+          ? JSON.parse(logRecord.target_relays)
+          : logRecord.target_relays;
+    } catch (_e) {
+      targetRelays = Array.isArray(existingDetails)
+        ? existingDetails.map((r) => r.relay).filter(Boolean)
+        : [];
+    }
+  }
+
+  if (!targetRelays || targetRelays.length === 0) {
+    return c.json(
+      {
+        success: false,
+        error: "No target relays identified for reshare operation",
+      },
+      400,
+    );
+  }
+
+  // Broadcast event to target relays
+  const retryResults = await broadcastToRelays(targetRelays, signedEvent);
+
+  // Merge delivery details with new publish results
+  const updatedDetailsMap = new Map<string, RelayPublishResult>();
+  if (Array.isArray(existingDetails)) {
+    for (const item of existingDetails) {
+      if (item && item.relay) {
+        updatedDetailsMap.set(item.relay, item);
+      }
+    }
+  }
+  for (const newRes of retryResults) {
+    updatedDetailsMap.set(newRes.relay, newRes);
+  }
+
+  const updatedDeliveryDetails = Array.from(updatedDetailsMap.values());
+  const anySuccess = updatedDeliveryDetails.some((r) => r.success);
+  const updatedStatus = anySuccess ? "SUCCESS" : "FAILED";
+  const updatedDeliveryDetailsJson = JSON.stringify(updatedDeliveryDetails);
+
+  // Update record in database
+  await c.env.DB.prepare(
+    `UPDATE webhook_logs SET status = ?, delivery_details = ? WHERE id = ?`,
+  )
+    .bind(updatedStatus, updatedDeliveryDetailsJson, logId)
+    .run();
+
+  return c.json({
+    success: true,
+    message: `Reshared event to ${targetRelays.length} relay(s)`,
+    status: updatedStatus,
+    retryResults,
+    delivery_details: updatedDeliveryDetails,
   });
 });

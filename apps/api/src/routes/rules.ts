@@ -200,6 +200,20 @@ rulesRouter.post("/", async (c) => {
     )
       .bind(createdAt, userPubkey)
       .run();
+
+    const txId = crypto.randomUUID();
+    await c.env.DB.prepare(
+      `INSERT INTO billing_transactions (id, user_pubkey, type, amount_sats, description, reference_id, metadata, created_at)
+       VALUES (?, ?, 'ENDPOINT_CREATION', -100, ?, ?, NULL, ?)`,
+    )
+      .bind(
+        txId,
+        userPubkey,
+        `Created webhook endpoint "${input.name}"`,
+        ruleId,
+        createdAt,
+      )
+      .run();
   } else {
     await c.env.DB.prepare(
       `UPDATE users SET total_endpoints_count = total_endpoints_count + 1, updated_at = ? WHERE pubkey = ?`,

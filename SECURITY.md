@@ -9,16 +9,19 @@ Security is paramount for **NostrBridge**, as the system handles private keys (N
 If you discover a potential security vulnerability in NostrBridge, please **DO NOT** open a public GitHub issue.
 
 Instead, please report vulnerabilities via:
-1. **GitHub Private Vulnerability Reporting**: Submit a disclosure report directly through the repository's *Security* tab under *Advisories*.
+
+1. **GitHub Private Vulnerability Reporting**: Submit a disclosure report directly through the repository's _Security_ tab under _Advisories_.
 2. **Security Email**: Contact the security team privately at `security@nostrbridge.com` (or project maintainers).
 
 ### What to Include in Your Report:
+
 - Detailed description of the vulnerability and potential impact.
 - Steps to reproduce or a Proof of Concept (PoC).
 - Affected endpoints or components (e.g., API router, signer module, NIP-98 validation).
 - Any suggested remediations or mitigations.
 
 ### Our Commitment:
+
 - We will acknowledge receipt of your report within 48 hours.
 - We will keep you updated on progress towards resolving the issue.
 - Once fixed, we will publicly release a security advisory giving credit to the reporter (if desired).
