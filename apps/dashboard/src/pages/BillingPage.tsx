@@ -1,6 +1,7 @@
 import React, { useState, useEffect } from "react";
 import { useAuth } from "../context/AuthContext";
 import { apiRequest } from "../lib/api";
+import { trackEvent } from "../lib/analytics";
 import { QRCodeSVG } from "qrcode.react";
 import {
   Zap,
@@ -17,12 +18,19 @@ import {
   CreditCard,
   Layers,
   Send,
+  Gift,
+  Tag,
 } from "lucide-react";
 
 interface BillingTransactionItem {
   id: string;
   user_pubkey: string;
-  type: "TOPUP" | "PREMIUM_PURCHASE" | "ENDPOINT_CREATION" | "WEBHOOK_SHARE";
+  type:
+    | "TOPUP"
+    | "PREMIUM_PURCHASE"
+    | "ENDPOINT_CREATION"
+    | "WEBHOOK_SHARE"
+    | "PROMO_CLAIM";
   amount_sats: number;
   description: string;
   reference_id?: string | null;
@@ -46,6 +54,67 @@ export const BillingPage: React.FC = () => {
   const [pollInterval, setPollInterval] = useState<ReturnType<
     typeof setInterval
   > | null>(null);
+
+  // Promo code state
+  const [promoCodeInput, setPromoCodeInput] = useState<string>("");
+  const [promoLoading, setPromoLoading] = useState<boolean>(false);
+  const [promoMessage, setPromoMessage] = useState<{
+    type: "success" | "error";
+    text: string;
+  } | null>(null);
+
+  const handleClaimPromo = async (e?: React.FormEvent): Promise<void> => {
+    if (e) e.preventDefault();
+    if (!promoCodeInput.trim()) return;
+
+    setPromoLoading(true);
+    setPromoMessage(null);
+
+    const claimedCode = promoCodeInput.trim().toUpperCase();
+
+    try {
+      const res = await apiRequest<{
+        success: boolean;
+        message?: string;
+        creditsAdded?: number;
+        newBalance?: number;
+        error?: string;
+      }>("/api/v1/billing/claim-promo", {
+        method: "POST",
+        body: JSON.stringify({ code: claimedCode }),
+      });
+
+      if (res.success) {
+        setPromoMessage({
+          type: "success",
+          text:
+            res.message ||
+            `Successfully claimed ${res.creditsAdded} free credits!`,
+        });
+        trackEvent("promo_code_claimed", {
+          code: claimedCode,
+          credits_added: res.creditsAdded || 0,
+          new_balance: res.newBalance || 0,
+        });
+        setPromoCodeInput("");
+        await refreshUser();
+        await fetchHistory(1);
+      } else {
+        setPromoMessage({
+          type: "error",
+          text: res.error || "Failed to redeem promo code",
+        });
+      }
+    } catch (err) {
+      setPromoMessage({
+        type: "error",
+        text:
+          err instanceof Error ? err.message : "Failed to redeem promo code",
+      });
+    } finally {
+      setPromoLoading(false);
+    }
+  };
 
   // History state
   const [transactions, setTransactions] = useState<BillingTransactionItem[]>(
@@ -109,6 +178,12 @@ export const BillingPage: React.FC = () => {
     const url = `/api/v1/zap/callback?${pubkeyParam}amount=${amountSats * 1000}${tierParam}`;
 
     try {
+      trackEvent("begin_checkout", {
+        value: amountSats,
+        currency: "SAT",
+        tier: tier || "PAY_GO",
+      });
+
       const res = await apiRequest<{
         pr: string;
         payment_hash: string;
@@ -144,6 +219,19 @@ export const BillingPage: React.FC = () => {
 
         if (statusRes.settled || statusRes.status === "PAID") {
           clearInterval(interval);
+          const paidAmount = statusRes.amount_sats || topUpAmountSats;
+          trackEvent("purchase", {
+            transaction_id: paymentHash,
+            value: paidAmount,
+            currency: "SAT",
+            items: [
+              {
+                item_name: "Lightning Credit Top-Up",
+                price: paidAmount,
+                quantity: 1,
+              },
+            ],
+          });
           setBolt11Invoice(null);
           setPaymentHash(null);
           await refreshUser();
@@ -191,6 +279,12 @@ export const BillingPage: React.FC = () => {
             <Layers className="w-3.5 h-3.5" /> Endpoint Fee
           </span>
         );
+      case "PROMO_CLAIM":
+        return (
+          <span className="inline-flex items-center gap-1 text-emerald-400 text-xs bg-emerald-500/10 px-2.5 py-1 rounded-full border border-emerald-500/20 font-medium">
+            <Gift className="w-3.5 h-3.5" /> Promo Bonus
+          </span>
+        );
       default:
         return (
           <span className="inline-flex items-center gap-1 text-amber-400 text-xs bg-amber-500/10 px-2.5 py-1 rounded-full border border-amber-500/20 font-medium">
@@ -211,6 +305,69 @@ export const BillingPage: React.FC = () => {
           Manage your account tier, monitor usage, top up sats, and review full
           spend history.
         </p>
+      </div>
+
+      {/* Promo Code Redemption Card */}
+      <div className="bg-gradient-to-r from-purple-900/30 via-[#111827]/90 to-amber-950/20 border border-purple-500/30 rounded-2xl p-6 shadow-lg relative overflow-hidden">
+        <div className="flex flex-col md:flex-row items-start md:items-center justify-between gap-6 relative z-10">
+          <div className="space-y-1">
+            <div className="inline-flex items-center gap-2 text-xs font-semibold text-purple-400 uppercase tracking-wider bg-purple-500/10 px-2.5 py-1 rounded-full border border-purple-500/20">
+              <Gift className="w-3.5 h-3.5" /> Product Hunt Launch Offer
+            </div>
+            <h3 className="text-lg font-bold text-white tracking-tight">
+              Redeem Promo Code
+            </h3>
+            <p className="text-xs text-gray-300 max-w-xl">
+              Have a promotional code or Product Hunt reward? Enter code{" "}
+              <code className="bg-purple-950/80 text-purple-300 px-1.5 py-0.5 rounded font-mono font-bold">
+                PH1000
+              </code>{" "}
+              to claim 1,000 free execution credits.
+            </p>
+          </div>
+
+          <form
+            onSubmit={handleClaimPromo}
+            className="w-full md:w-auto flex flex-col sm:flex-row items-stretch gap-2.5"
+          >
+            <div className="relative flex-1 sm:w-64">
+              <Tag className="w-4 h-4 text-gray-400 absolute left-3.5 top-1/2 -translate-y-1/2" />
+              <input
+                type="text"
+                placeholder="Enter code (e.g. PH1000)"
+                value={promoCodeInput}
+                onChange={(e) =>
+                  setPromoCodeInput(e.target.value.toUpperCase())
+                }
+                className="w-full bg-gray-900/80 border border-gray-700 focus:border-purple-500 rounded-xl text-sm text-white pl-10 pr-4 py-2.5 focus:outline-none focus:ring-1 focus:ring-purple-500 uppercase font-mono tracking-wider"
+              />
+            </div>
+            <button
+              type="submit"
+              disabled={promoLoading || !promoCodeInput.trim()}
+              className="px-5 py-2.5 bg-gradient-to-r from-purple-600 to-indigo-600 hover:from-purple-500 hover:to-indigo-500 text-white text-xs font-semibold rounded-xl shadow-md transition-all flex items-center justify-center gap-2 disabled:opacity-50"
+            >
+              {promoLoading ? (
+                <RefreshCw className="w-3.5 h-3.5 animate-spin" />
+              ) : (
+                <Gift className="w-3.5 h-3.5" />
+              )}
+              Claim Credits
+            </button>
+          </form>
+        </div>
+
+        {promoMessage && (
+          <div
+            className={`mt-4 text-xs p-3 rounded-xl border font-medium ${
+              promoMessage.type === "success"
+                ? "bg-emerald-500/10 border-emerald-500/30 text-emerald-300"
+                : "bg-rose-500/10 border-rose-500/30 text-rose-300"
+            }`}
+          >
+            {promoMessage.text}
+          </div>
+        )}
       </div>
 
       {/* Overview Cards */}

@@ -1,5 +1,6 @@
 import React, { useEffect, useState } from "react";
 import { useAuth } from "../context/AuthContext";
+import { trackEvent } from "../lib/analytics";
 import { fetchUserNip51Lists, type Nip51List } from "@nostrbridge/nostr";
 import {
   User as UserIcon,
@@ -32,6 +33,7 @@ export const ProfilePage: React.FC = () => {
   const copyToClipboard = (text: string, fieldName: string): void => {
     navigator.clipboard.writeText(text);
     setCopiedField(fieldName);
+    trackEvent("profile_field_copied", { field: fieldName });
     setTimeout(() => setCopiedField(null), 2000);
   };
 

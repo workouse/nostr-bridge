@@ -1,6 +1,7 @@
 import React, { useEffect, useState } from "react";
 import { useNavigate, useParams, Link } from "react-router-dom";
 import { apiRequest, getFullApiUrl } from "../lib/api";
+import { trackEvent } from "../lib/analytics";
 import { useAuth } from "../context/AuthContext";
 import {
   compileTemplate,
@@ -23,6 +24,7 @@ import {
   Plus,
   X,
   ShieldCheck,
+  ShieldAlert,
   Code2,
   Zap,
   Terminal,
@@ -49,6 +51,7 @@ export const RuleEditorPage: React.FC = () => {
   const [webhookSecret, setWebhookSecret] = useState<string>("");
   const [signingType, setSigningType] = useState<SigningType>("EPHEMERAL");
   const [nsec, setNsec] = useState<string>("");
+  const [nip46BunkerUri, setNip46BunkerUri] = useState<string>("");
   const [postType, setPostType] = useState<PostType>("NOTE");
   const [nip51ListId, setNip51ListId] = useState<string>("");
   const [userNip51Lists, setUserNip51Lists] = useState<Nip51List[]>([]);
@@ -74,6 +77,24 @@ export const RuleEditorPage: React.FC = () => {
   const activeProvider = getProviderById(providerId);
   const allNipSpecs = getAllNipSpecifications();
   const activeNipSpec = getNipSpecification(postType);
+
+  const [systemNip46Pubkey, setSystemNip46Pubkey] = useState<string>("");
+  const [systemNip46Npub, setSystemNip46Npub] = useState<string>("");
+
+  useEffect(() => {
+    if (signingType === "NIP_46" && !systemNip46Pubkey) {
+      apiRequest<{ success: boolean; pubkey: string; npub: string }>(
+        "/api/v1/rules/system-nip46-pubkey",
+      )
+        .then((res) => {
+          if (res.success) {
+            setSystemNip46Pubkey(res.pubkey || "");
+            setSystemNip46Npub(res.npub || "");
+          }
+        })
+        .catch(() => {});
+    }
+  }, [signingType, systemNip46Pubkey]);
 
   // Fetch NIP-51 lists for logged in user
   useEffect(() => {
@@ -110,6 +131,9 @@ export const RuleEditorPage: React.FC = () => {
             setProviderId(pId);
             setWebhookSecret(r.webhook_secret ? String(r.webhook_secret) : "");
             setSigningType((r.signing_type as SigningType) || "EPHEMERAL");
+            setNip46BunkerUri(
+              r.nip46_bunker_uri ? String(r.nip46_bunker_uri) : "",
+            );
             setPostType((r.post_type as PostType) || "NOTE");
             setNip51ListId(r.nip51_list_id ? String(r.nip51_list_id) : "");
             setTemplate(String(r.template || ""));
@@ -238,6 +262,12 @@ export const RuleEditorPage: React.FC = () => {
       setError("nsec private key is required for USER_NSEC signing type");
       return;
     }
+    if (signingType === "NIP_46" && !nip46BunkerUri.trim()) {
+      setError(
+        "Bunker Connection URI (bunker://...) is required for NIP-46 signing type",
+      );
+      return;
+    }
     if (targetRelays.length === 0) {
       setError("At least one target relay must be selected");
       return;
@@ -252,6 +282,7 @@ export const RuleEditorPage: React.FC = () => {
       webhook_secret: webhookSecret || null,
       signing_type: signingType,
       nsec: nsec || undefined,
+      nip46_bunker_uri: nip46BunkerUri || null,
       post_type: postType,
       nip51_list_id: nip51ListId || null,
       template,
@@ -266,10 +297,22 @@ export const RuleEditorPage: React.FC = () => {
           method: "PUT",
           body: JSON.stringify(payload),
         });
+        trackEvent("rule_updated", {
+          rule_id: id,
+          provider: providerId,
+          post_type: postType,
+          active,
+        });
       } else {
         await apiRequest("/api/v1/rules", {
           method: "POST",
           body: JSON.stringify(payload),
+        });
+        trackEvent("rule_created", {
+          provider: providerId,
+          post_type: postType,
+          signing_type: signingType,
+          active,
         });
       }
       navigate("/dashboard/rules");
@@ -411,6 +454,45 @@ export const RuleEditorPage: React.FC = () => {
                 }
                 className="w-full px-3.5 py-2 bg-gray-900 border border-gray-800 focus:border-purple-500 rounded-xl text-sm text-gray-200 outline-none font-mono transition-colors"
               />
+            </div>
+          )}
+
+          {signingType === "NIP_46" && (
+            <div className="space-y-4">
+              <div>
+                <label className="block text-xs font-medium text-gray-300 mb-1.5">
+                  Bunker Connection URI (bunker://...)
+                </label>
+                <input
+                  type="text"
+                  value={nip46BunkerUri}
+                  onChange={(e) => setNip46BunkerUri(e.target.value)}
+                  placeholder="bunker://<remote-pubkey>?relay=wss://relay.nsecbunker.com&secret=<secret-token>"
+                  className="w-full px-3.5 py-2 bg-gray-900 border border-gray-800 focus:border-purple-500 rounded-xl text-sm text-gray-200 outline-none font-mono transition-colors"
+                />
+                <p className="text-xs text-gray-400 mt-1.5">
+                  Enter your remote signer connection string generated by nak bunker, nsecBunker, Alby Hub, Coracle, or Amber.
+                </p>
+              </div>
+
+              {systemNip46Pubkey && (
+                <div className="p-4 bg-purple-500/10 border border-purple-500/20 rounded-xl space-y-2">
+                  <div className="flex items-center gap-2 text-xs font-semibold text-purple-300">
+                    <ShieldAlert className="w-4 h-4 text-purple-400" />
+                    <span>NostrBridge Server Client Authorization</span>
+                  </div>
+                  <p className="text-xs text-gray-300">
+                    Your remote signer (e.g. <code>nak bunker</code>) must authorize NostrBridge's server client public key:
+                  </p>
+                  <div className="bg-gray-950 p-3 rounded-lg font-mono text-xs text-purple-300 break-all select-all space-y-1">
+                    <div><span className="text-gray-500">Hex:</span> {systemNip46Pubkey}</div>
+                    {systemNip46Npub && <div><span className="text-gray-500">Npub:</span> {systemNip46Npub}</div>}
+                    <div className="pt-1.5 text-gray-400 font-sans text-[11px] border-t border-gray-800/60">
+                      CLI Command: <code className="text-cyan-300 select-all">nak bunker -k {systemNip46Pubkey} ...</code>
+                    </div>
+                  </div>
+                </div>
+              )}
             </div>
           )}
         </div>

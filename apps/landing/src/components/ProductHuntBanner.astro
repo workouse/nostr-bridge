@@ -1,0 +1,58 @@
+---
+---
+
+<div class="bg-gradient-to-r from-purple-900/90 via-indigo-900/90 to-purple-950/90 text-white text-xs py-2 px-4 border-b border-purple-500/30">
+  <div class="max-w-7xl mx-auto flex items-center justify-between gap-4">
+    <div class="flex items-center gap-2.5 overflow-hidden">
+      <span class="bg-purple-500/30 text-purple-200 font-bold px-2 py-0.5 rounded-full border border-purple-400/40 text-[10px] uppercase tracking-wider shrink-0">
+        Product Hunt
+      </span>
+      <span class="truncate text-slate-200 font-medium">
+        🎉 We are featured on Product Hunt! Use code 
+        <button
+          id="ph-code-btn"
+          title="Click to copy promo code"
+          class="bg-purple-950 hover:bg-purple-900 text-purple-300 font-mono font-bold px-1.5 py-0.5 rounded border border-purple-500/40 transition-colors cursor-pointer"
+        >
+          PH1000
+        </button> 
+        for 1,000 free execution credits.
+      </span>
+    </div>
+
+    <div class="flex items-center gap-4 shrink-0">
+      <a
+        id="ph-upvote-link"
+        href="https://www.producthunt.com/posts/nostrbridge"
+        target="_blank"
+        rel="noopener noreferrer"
+        class="inline-flex items-center gap-1.5 px-3 py-1 rounded-lg bg-amber-500/20 hover:bg-amber-500/30 text-amber-300 border border-amber-500/40 font-semibold transition-colors"
+      >
+        <span>Upvote on Product Hunt</span>
+        <span>&rarr;</span>
+      </a>
+    </div>
+  </div>
+</div>
+
+<script>
+  import { trackEvent } from '../lib/analytics';
+
+  document.getElementById('ph-upvote-link')?.addEventListener('click', () => {
+    trackEvent('ph_upvote_clicked', { source: 'top_banner' });
+  });
+
+  document.getElementById('ph-code-btn')?.addEventListener('click', async () => {
+    try {
+      await navigator.clipboard.writeText('PH1000');
+      const btn = document.getElementById('ph-code-btn');
+      if (btn) {
+        const orig = btn.innerText;
+        btn.innerText = 'COPIED!';
+        setTimeout(() => { btn.innerText = orig; }, 2000);
+      }
+    } catch (_e) {}
+    trackEvent('ph_promo_code_copied', { code: 'PH1000', source: 'top_banner' });
+  });
+</script>
+

@@ -17,6 +17,7 @@ export const RuleSchema = z.object({
   webhook_secret: z.string().nullable().optional(),
   post_type: z.string().default("NOTE"),
   nip51_list_id: z.string().nullable().optional(),
+  nip46_bunker_uri: z.string().nullable().optional(),
   active: z.boolean(),
   created_at: z.string().or(z.date()),
 });

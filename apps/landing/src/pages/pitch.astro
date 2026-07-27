@@ -1,0 +1,594 @@
+---
+import Layout from '../layouts/Layout.astro';
+---
+
+<Layout
+  title="NostrBridge - Interactive Pitch Deck"
+  description="Explore the interactive pitch deck for NostrBridge: Bridging Web2 Webhooks to the Decentralized Nostr Protocol."
+>
+  <div class="min-h-[calc(100vh-4rem)] flex flex-col justify-between max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-6">
+    <!-- Pitch Deck Header / Control Bar -->
+    <div class="flex flex-col sm:flex-row items-center justify-between gap-4 p-4 rounded-2xl glass-panel border border-brand-border/60 shadow-xl mb-6">
+      <div class="flex items-center gap-3">
+        <span class="w-8 h-8 rounded-lg bg-brand-accent/20 text-brand-accent flex items-center justify-center font-bold text-sm">
+          📊
+        </span>
+        <div>
+          <h1 class="text-base font-bold text-white tracking-tight">NostrBridge Pitch Deck</h1>
+          <p class="text-xs text-slate-400">Web2 Webhooks meet Decentralized Nostr Network</p>
+        </div>
+      </div>
+
+      <!-- Slide Navigation Controls -->
+      <div class="flex items-center gap-3">
+        <button
+          id="prev-slide-btn"
+          class="px-3 py-1.5 rounded-xl bg-slate-800 hover:bg-slate-700 text-slate-200 text-xs font-semibold flex items-center gap-1.5 transition-colors disabled:opacity-40 disabled:cursor-not-allowed"
+          aria-label="Previous Slide"
+        >
+          <span>&larr;</span> Prev
+        </button>
+
+        <span id="slide-indicator" class="text-xs font-mono font-bold text-brand-accent px-3 py-1 bg-brand-accent/10 border border-brand-accent/30 rounded-lg">
+          Slide 1 / 10
+        </span>
+
+        <button
+          id="next-slide-btn"
+          class="px-3 py-1.5 rounded-xl bg-brand-accent hover:bg-brand-hover text-white text-xs font-semibold flex items-center gap-1.5 transition-colors disabled:opacity-40 disabled:cursor-not-allowed"
+          aria-label="Next Slide"
+        >
+          Next <span>&rarr;</span>
+        </button>
+
+        <button
+          id="fullscreen-btn"
+          class="px-2.5 py-1.5 rounded-xl bg-slate-800/80 hover:bg-slate-700 text-slate-300 hover:text-white text-xs font-medium transition-colors"
+          title="Toggle Fullscreen"
+        >
+          <span class="hidden sm:inline">Fullscreen </span>⛶
+        </button>
+      </div>
+    </div>
+
+    <!-- Slide Progress Bar -->
+    <div class="w-full bg-slate-800/80 h-1.5 rounded-full overflow-hidden mb-6">
+      <div id="progress-bar" class="bg-gradient-to-r from-brand-accent via-purple-500 to-emerald-400 h-full transition-all duration-300" style="width: 10%;"></div>
+    </div>
+
+    <!-- Main Presentation Slide Area -->
+    <div class="relative flex-grow flex items-center justify-center">
+
+      <!-- SLIDE 1: Title & Vision -->
+      <section class="pitch-slide active w-full p-8 sm:p-12 rounded-3xl glass-panel border border-brand-border/60 shadow-2xl flex flex-col justify-center min-h-[500px]">
+        <div class="inline-flex items-center gap-2 px-3 me-auto py-1 rounded-full bg-brand-accent/10 border border-brand-accent/30 text-brand-accent text-xs font-semibold mb-6">
+          <span>⚡ Official Presentation</span>
+        </div>
+        <h2 class="text-3xl sm:text-5xl font-black text-white tracking-tight leading-tight mb-4">
+          Nostr<span class="text-transparent bg-clip-text bg-gradient-to-r from-brand-accent via-purple-400 to-pink-500">Bridge</span>
+        </h2>
+        <p class="text-lg sm:text-2xl font-light text-slate-300 mb-8 max-w-3xl leading-relaxed">
+          Connect Any Web Event to the Decentralized Nostr Protocol in Seconds.
+        </p>
+        <div class="grid grid-cols-1 sm:grid-cols-3 gap-4 pt-6 border-t border-brand-border/40">
+          <div class="p-4 rounded-2xl bg-slate-900/50 border border-slate-800">
+            <div class="text-2xl font-bold text-white mb-1">0 Server setup</div>
+            <div class="text-xs text-slate-400">Hosted edge processing on Cloudflare Workers</div>
+          </div>
+          <div class="p-4 rounded-2xl bg-slate-900/50 border border-slate-800">
+            <div class="text-2xl font-bold text-brand-accent mb-1">NIP-98 & 46</div>
+            <div class="text-xs text-slate-400">Zero-trust remote signing & auth</div>
+          </div>
+          <div class="p-4 rounded-2xl bg-slate-900/50 border border-slate-800">
+            <div class="text-2xl font-bold text-emerald-400 mb-1">Lightning Zaps</div>
+            <div class="text-xs text-slate-400">Protocol-native pay-per-execution microbilling</div>
+          </div>
+        </div>
+      </section>
+
+      <!-- SLIDE 2: The Problem -->
+      <section class="pitch-slide hidden w-full p-8 sm:p-12 rounded-3xl glass-panel border border-brand-border/60 shadow-2xl flex flex-col justify-center min-h-[500px]">
+        <div class="text-xs font-mono font-bold uppercase tracking-wider text-rose-400 mb-2">The Challenge</div>
+        <h2 class="text-2xl sm:text-4xl font-extrabold text-white mb-6">Web2 Activity Trapped in Centralized Silos</h2>
+
+        <div class="grid grid-cols-1 md:grid-cols-3 gap-6">
+          <div class="p-6 rounded-2xl bg-slate-900/60 border border-rose-900/30 flex flex-col justify-between">
+            <div>
+              <div class="text-3xl mb-3">🔒</div>
+              <h3 class="text-lg font-bold text-white mb-2">Centralized Data Islands</h3>
+              <p class="text-xs text-slate-400 leading-relaxed">
+                Creators, readers, & developers build valuable activity on IMDb, Goodreads, GitHub, and Stripe that cannot easily syndicate to open protocols.
+              </p>
+            </div>
+            <div class="mt-4 pt-3 border-t border-slate-800 text-[11px] text-rose-400 font-semibold">High Friction</div>
+          </div>
+
+          <div class="p-6 rounded-2xl bg-slate-900/60 border border-rose-900/30 flex flex-col justify-between">
+            <div>
+              <div class="text-3xl mb-3">🔑</div>
+              <h3 class="text-lg font-bold text-white mb-2">Key Management Risks</h3>
+              <p class="text-xs text-slate-400 leading-relaxed">
+                Automated bots traditionally require uploading private <code class="text-brand-accent">nsec</code> keys to vulnerable VPS servers or writing custom daemon scripts.
+              </p>
+            </div>
+            <div class="mt-4 pt-3 border-t border-slate-800 text-[11px] text-rose-400 font-semibold">Security Hazard</div>
+          </div>
+
+          <div class="p-6 rounded-2xl bg-slate-900/60 border border-rose-900/30 flex flex-col justify-between">
+            <div>
+              <div class="text-3xl mb-3">💳</div>
+              <h3 class="text-lg font-bold text-white mb-2">No Protocol Payments</h3>
+              <p class="text-xs text-slate-400 leading-relaxed">
+                Existing tools (Zapier, Make) force monthly credit card subscriptions instead of native micro-payments (Bitcoin Lightning Zaps).
+              </p>
+            </div>
+            <div class="mt-4 pt-3 border-t border-slate-800 text-[11px] text-rose-400 font-semibold">Incompatible Business Model</div>
+          </div>
+        </div>
+      </section>
+
+      <!-- SLIDE 3: The Solution -->
+      <section class="pitch-slide hidden w-full p-8 sm:p-12 rounded-3xl glass-panel border border-brand-border/60 shadow-2xl flex flex-col justify-center min-h-[500px]">
+        <div class="text-xs font-mono font-bold uppercase tracking-wider text-brand-accent mb-2">The Solution</div>
+        <h2 class="text-2xl sm:text-4xl font-extrabold text-white mb-6">NostrBridge: Edge Gateway for Nostr</h2>
+
+        <div class="grid grid-cols-1 md:grid-cols-2 gap-6">
+          <div class="p-6 rounded-2xl bg-slate-900/70 border border-brand-accent/20 flex gap-4 items-start">
+            <div class="w-10 h-10 rounded-xl bg-brand-accent/20 text-brand-accent flex items-center justify-center text-xl shrink-0">⚡</div>
+            <div>
+              <h3 class="text-base font-bold text-white mb-1">Instant Webhook Endpoints</h3>
+              <p class="text-xs text-slate-400 leading-relaxed">
+                Accepts raw HTTP POST payloads from any service. Executes payload transformations and relay broadcasting in under 100ms.
+              </p>
+            </div>
+          </div>
+
+          <div class="p-6 rounded-2xl bg-slate-900/70 border border-brand-accent/20 flex gap-4 items-start">
+            <div class="w-10 h-10 rounded-xl bg-purple-500/20 text-purple-400 flex items-center justify-center text-xl shrink-0">🎯</div>
+            <div>
+              <h3 class="text-base font-bold text-white mb-1">JSONPath & Liquid Formatting</h3>
+              <p class="text-xs text-slate-400 leading-relaxed">
+                Extract nested payload attributes (e.g. <code class="text-brand-accent">$.movie.title</code>, <code class="text-brand-accent">$.rating</code>) and render customized Nostr events.
+              </p>
+            </div>
+          </div>
+
+          <div class="p-6 rounded-2xl bg-slate-900/70 border border-brand-accent/20 flex gap-4 items-start">
+            <div class="w-10 h-10 rounded-xl bg-emerald-500/20 text-emerald-400 flex items-center justify-center text-xl shrink-0">🔐</div>
+            <div>
+              <h3 class="text-base font-bold text-white mb-1">NIP-46 Remote Signing</h3>
+              <p class="text-xs text-slate-400 leading-relaxed">
+                Never upload your private key! Grant permission via NIP-46 Nostr Connect or use AES-256 encrypted nsec key storage.
+              </p>
+            </div>
+          </div>
+
+          <div class="p-6 rounded-2xl bg-slate-900/70 border border-brand-accent/20 flex gap-4 items-start">
+            <div class="w-10 h-10 rounded-xl bg-amber-500/20 text-amber-400 flex items-center justify-center text-xl shrink-0">⚡</div>
+            <div>
+              <h3 class="text-base font-bold text-white mb-1">Pay-Per-Execution Zaps</h3>
+              <p class="text-xs text-slate-400 leading-relaxed">
+                Top up your wallet with 100 sats via LNURL-pay / Kind 9735 receipts. Only pay when webhooks successfully execute.
+              </p>
+            </div>
+          </div>
+        </div>
+      </section>
+
+      <!-- SLIDE 4: Key Target Use Cases (Expanded) -->
+      <section class="pitch-slide hidden w-full p-8 sm:p-12 rounded-3xl glass-panel border border-brand-border/60 shadow-2xl flex flex-col justify-center min-h-[500px]">
+        <div class="text-xs font-mono font-bold uppercase tracking-wider text-purple-400 mb-2">Market Application</div>
+        <h2 class="text-2xl sm:text-4xl font-extrabold text-white mb-6">Versatile Use Cases Across Web2 & Web3</h2>
+
+        <!-- Interactive Vertical Selector Tabs -->
+        <div class="flex flex-wrap gap-2 mb-6 border-b border-slate-800 pb-3" id="usecase-tabs">
+          <button class="usecase-tab active px-3 py-1.5 rounded-xl bg-brand-accent text-white text-xs font-semibold transition-all" data-target="uc-personal">
+            🍿 IMDb & Goodreads
+          </button>
+          <button class="usecase-tab px-3 py-1.5 rounded-xl bg-slate-800 hover:bg-slate-700 text-slate-300 text-xs font-semibold transition-all" data-target="uc-opensource">
+            🚀 GitHub & Open Source
+          </button>
+          <button class="usecase-tab px-3 py-1.5 rounded-xl bg-slate-800 hover:bg-slate-700 text-slate-300 text-xs font-semibold transition-all" data-target="uc-ecommerce">
+            💳 Stripe & Sales
+          </button>
+          <button class="usecase-tab px-3 py-1.5 rounded-xl bg-slate-800 hover:bg-slate-700 text-slate-300 text-xs font-semibold transition-all" data-target="uc-publishing">
+            📰 RSS & Substack
+          </button>
+        </div>
+
+        <!-- Tab Content Cards -->
+        <div id="usecase-content" class="min-h-[220px]">
+          <!-- Personal Life -->
+          <div id="uc-personal" class="usecase-panel p-6 rounded-2xl bg-slate-900/80 border border-slate-800">
+            <h3 class="text-lg font-bold text-white mb-2">Personal Life & Media Syndication</h3>
+            <p class="text-xs text-slate-300 leading-relaxed mb-4">
+              Automatically broadcast your movie ratings, watchlists, book reviews, and reading progress updates directly to your Nostr followers.
+            </p>
+            <div class="grid grid-cols-1 sm:grid-cols-2 gap-3 text-xs">
+              <div class="p-3 rounded-xl bg-slate-800/60 border border-slate-700">
+                <span class="font-bold text-amber-400">IMDb Watchlist Webhook</span>
+                <p class="text-slate-400 mt-1">"Rated Dune: Part Two ⭐⭐⭐⭐⭐ (5/5 stars)"</p>
+              </div>
+              <div class="p-3 rounded-xl bg-slate-800/60 border border-slate-700">
+                <span class="font-bold text-emerald-400">Goodreads Progress Webhook</span>
+                <p class="text-slate-400 mt-1">"Finished reading 'The Sovereign Individual' 📚"</p>
+              </div>
+            </div>
+          </div>
+
+          <!-- Open Source -->
+          <div id="uc-opensource" class="usecase-panel hidden p-6 rounded-2xl bg-slate-900/80 border border-slate-800">
+            <h3 class="text-lg font-bold text-white mb-2">Open Source Release Announcements</h3>
+            <p class="text-xs text-slate-300 leading-relaxed mb-4">
+              Instantly notify your Nostr community when a new GitHub release tag, release candidate, or security fix is published.
+            </p>
+            <div class="p-3 rounded-xl bg-slate-800/60 border border-slate-700 text-xs">
+              <span class="font-bold text-brand-accent">GitHub Release Webhook</span>
+              <p class="text-slate-400 mt-1">"🚀 NostrBridge v1.2.0 released! Support for NIP-46 remote signers and multi-relay connection pooling."</p>
+            </div>
+          </div>
+
+          <!-- E-Commerce -->
+          <div id="uc-ecommerce" class="usecase-panel hidden p-6 rounded-2xl bg-slate-900/80 border border-slate-800">
+            <h3 class="text-lg font-bold text-white mb-2">E-Commerce & Stripe Billing Events</h3>
+            <p class="text-xs text-slate-300 leading-relaxed mb-4">
+              Broadcast real-time sales milestones, subscription updates, or automated proof-of-payment notes to client feeds.
+            </p>
+            <div class="p-3 rounded-xl bg-slate-800/60 border border-slate-700 text-xs">
+              <span class="font-bold text-purple-400">Stripe Payment Webhook</span>
+              <p class="text-slate-400 mt-1">"🎉 New Lifetime Membership purchased on Stripe! Total community count reaches 1,500."</p>
+            </div>
+          </div>
+
+          <!-- Publishing -->
+          <div id="uc-publishing" class="usecase-panel hidden p-6 rounded-2xl bg-slate-900/80 border border-slate-800">
+            <h3 class="text-lg font-bold text-white mb-2">RSS & Content Syndication</h3>
+            <p class="text-xs text-slate-300 leading-relaxed mb-4">
+              Syndicate blog posts, Substack newsletters, or podcasts directly as Kind 1 short notes or Kind 30023 long-form articles.
+            </p>
+            <div class="p-3 rounded-xl bg-slate-800/60 border border-slate-700 text-xs">
+              <span class="font-bold text-sky-400">RSS / Substack Webhook</span>
+              <p class="text-slate-400 mt-1">"📰 New Post: 'The Future of Decentralized Webhook Infrastructure' https://blog.example.com/post-123"</p>
+            </div>
+          </div>
+        </div>
+      </section>
+
+      <!-- SLIDE 5: Interactive Engine Demo -->
+      <section class="pitch-slide hidden w-full p-8 sm:p-12 rounded-3xl glass-panel border border-brand-border/60 shadow-2xl flex flex-col justify-center min-h-[500px]">
+        <div class="text-xs font-mono font-bold uppercase tracking-wider text-emerald-400 mb-2">Live Demo</div>
+        <h2 class="text-2xl sm:text-4xl font-extrabold text-white mb-4">How Transformation Works</h2>
+
+        <div class="grid grid-cols-1 md:grid-cols-2 gap-4">
+          <!-- Webhook Input -->
+          <div class="p-4 rounded-2xl bg-slate-950 border border-slate-800 font-mono text-[11px]">
+            <div class="flex items-center justify-between text-slate-400 mb-2 pb-2 border-b border-slate-800">
+              <span class="font-bold text-slate-200">Incoming Webhook Payload</span>
+              <span class="px-2 py-0.5 rounded bg-emerald-950 text-emerald-400 text-[10px]">POST 200 OK</span>
+            </div>
+            <pre class="text-slate-300 overflow-x-auto"><code>{`{
+  "event": "movie_rating",
+  "movie": {
+    "title": "Dune: Part Two",
+    "rating": 5,
+    "max_rating": 5
+  },
+  "user": "delirehberi"
+}`}</code></pre>
+          </div>
+
+          <!-- Nostr Output -->
+          <div class="p-4 rounded-2xl bg-slate-950 border border-brand-accent/40 font-mono text-[11px]">
+            <div class="flex items-center justify-between text-slate-400 mb-2 pb-2 border-b border-slate-800">
+              <span class="font-bold text-brand-accent">Generated Kind 1 Nostr Note</span>
+              <span class="px-2 py-0.5 rounded bg-brand-accent/20 text-brand-accent text-[10px]">Signed & Published</span>
+            </div>
+            <pre class="text-brand-accent/90 overflow-x-auto"><code>{`{
+  "kind": 1,
+  "content": "🍿 Just rated Dune: Part Two ⭐⭐⭐⭐⭐ (5/5) on IMDb!",
+  "tags": [["t", "movies"], ["t", "imdb"]],
+  "pubkey": "8f3...a9b",
+  "sig": "3c4...e1d"
+}`}</code></pre>
+          </div>
+        </div>
+      </section>
+
+      <!-- SLIDE 6: Architecture Diagram -->
+      <section class="pitch-slide hidden w-full p-8 sm:p-12 rounded-3xl glass-panel border border-brand-border/60 shadow-2xl flex flex-col justify-center min-h-[500px]">
+        <div class="text-xs font-mono font-bold uppercase tracking-wider text-brand-accent mb-2">Technical Architecture</div>
+        <h2 class="text-2xl sm:text-4xl font-extrabold text-white mb-6">Cloudflare Edge Processing Pipeline</h2>
+
+        <div class="grid grid-cols-1 sm:grid-cols-4 gap-4 text-center">
+          <div class="p-5 rounded-2xl bg-slate-900/80 border border-slate-800 flex flex-col items-center">
+            <div class="w-12 h-12 rounded-2xl bg-brand-accent/20 text-brand-accent flex items-center justify-center text-2xl font-bold mb-3">1</div>
+            <h3 class="text-sm font-bold text-white mb-1">Webhook Ingest</h3>
+            <p class="text-[11px] text-slate-400">Hono API worker receives payload & verifies rate limits</p>
+          </div>
+
+          <div class="p-5 rounded-2xl bg-slate-900/80 border border-slate-800 flex flex-col items-center">
+            <div class="w-12 h-12 rounded-2xl bg-purple-500/20 text-purple-400 flex items-center justify-center text-2xl font-bold mb-3">2</div>
+            <h3 class="text-sm font-bold text-white mb-1">Rule Lookup</h3>
+            <p class="text-[11px] text-slate-400">Cloudflare KV cache returns JSONPath filters & templates</p>
+          </div>
+
+          <div class="p-5 rounded-2xl bg-slate-900/80 border border-slate-800 flex flex-col items-center">
+            <div class="w-12 h-12 rounded-2xl bg-emerald-500/20 text-emerald-400 flex items-center justify-center text-2xl font-bold mb-3">3</div>
+            <h3 class="text-sm font-bold text-white mb-1">Signing Hub</h3>
+            <p class="text-[11px] text-slate-400">NIP-46 remote signature or encrypted nsec signing</p>
+          </div>
+
+          <div class="p-5 rounded-2xl bg-slate-900/80 border border-slate-800 flex flex-col items-center">
+            <div class="w-12 h-12 rounded-2xl bg-amber-500/20 text-amber-400 flex items-center justify-center text-2xl font-bold mb-3">4</div>
+            <h3 class="text-sm font-bold text-white mb-1">Relay Broadcast</h3>
+            <p class="text-[11px] text-slate-400">Concurrent WebSocket pool pushes to target relays</p>
+          </div>
+        </div>
+      </section>
+
+      <!-- SLIDE 7: Business Model & Zap Billing -->
+      <section class="pitch-slide hidden w-full p-8 sm:p-12 rounded-3xl glass-panel border border-brand-border/60 shadow-2xl flex flex-col justify-center min-h-[500px]">
+        <div class="text-xs font-mono font-bold uppercase tracking-wider text-amber-400 mb-2">Monetization</div>
+        <h2 class="text-2xl sm:text-4xl font-extrabold text-white mb-6">Protocol-Native Lightning Zap Billing</h2>
+
+        <div class="grid grid-cols-1 md:grid-cols-3 gap-6">
+          <div class="p-6 rounded-2xl bg-slate-900/60 border border-slate-800">
+            <div class="text-xs font-bold uppercase text-slate-400 mb-1">Starter</div>
+            <div class="text-3xl font-black text-white mb-2">Free</div>
+            <ul class="text-xs text-slate-300 space-y-2">
+              <li>• 100 notes per month</li>
+              <li>• 2 Webhook endpoints</li>
+              <li>• Ephemeral bot signing</li>
+            </ul>
+          </div>
+
+          <div class="p-6 rounded-2xl bg-brand-accent/10 border-2 border-brand-accent relative">
+            <div class="absolute -top-3 right-4 px-2 py-0.5 rounded-full bg-brand-accent text-white text-[10px] font-bold">MOST POPULAR</div>
+            <div class="text-xs font-bold uppercase text-brand-accent mb-1">Pay-As-You-Go</div>
+            <div class="text-3xl font-black text-white mb-2">10 <span class="text-base font-normal text-amber-400">Sats/note</span></div>
+            <ul class="text-xs text-slate-300 space-y-2">
+              <li>• 100 sats per new endpoint</li>
+              <li>• Top up via Lightning Zap (NIP-57)</li>
+              <li>• All signing options (NIP-46)</li>
+            </ul>
+          </div>
+
+          <div class="p-6 rounded-2xl bg-slate-900/60 border border-slate-800">
+            <div class="text-xs font-bold uppercase text-slate-400 mb-1">Pro Power</div>
+            <div class="text-3xl font-black text-white mb-2">$10 <span class="text-base font-normal text-slate-400">/ mo</span></div>
+            <ul class="text-xs text-slate-300 space-y-2">
+              <li>• 5,000 notes included</li>
+              <li>• 10 Webhook endpoints</li>
+              <li>• Priority relay connections</li>
+            </ul>
+          </div>
+        </div>
+      </section>
+
+      <!-- SLIDE 8: Tech Stack & Architecture -->
+      <section class="pitch-slide hidden w-full p-8 sm:p-12 rounded-3xl glass-panel border border-brand-border/60 shadow-2xl flex flex-col justify-center min-h-[500px]">
+        <div class="text-xs font-mono font-bold uppercase tracking-wider text-sky-400 mb-2">Technology Stack</div>
+        <h2 class="text-2xl sm:text-4xl font-extrabold text-white mb-6">Modern Edge Stack Architecture</h2>
+
+        <div class="grid grid-cols-2 sm:grid-cols-4 gap-4">
+          <div class="p-4 rounded-xl bg-slate-900/80 border border-slate-800">
+            <span class="text-xs text-brand-accent font-bold">API Router</span>
+            <div class="text-base font-bold text-white mt-1">Hono + Workers</div>
+          </div>
+
+          <div class="p-4 rounded-xl bg-slate-900/80 border border-slate-800">
+            <span class="text-xs text-purple-400 font-bold">Database</span>
+            <div class="text-base font-bold text-white mt-1">Cloudflare D1</div>
+          </div>
+
+          <div class="p-4 rounded-xl bg-slate-900/80 border border-slate-800">
+            <span class="text-xs text-emerald-400 font-bold">State & Websockets</span>
+            <div class="text-base font-bold text-white mt-1">Durable Objects</div>
+          </div>
+
+          <div class="p-4 rounded-xl bg-slate-900/80 border border-slate-800">
+            <span class="text-xs text-amber-400 font-bold">Cache Layer</span>
+            <div class="text-base font-bold text-white mt-1">Cloudflare KV</div>
+          </div>
+
+          <div class="p-4 rounded-xl bg-slate-900/80 border border-slate-800">
+            <span class="text-xs text-sky-400 font-bold">Dashboard UI</span>
+            <div class="text-base font-bold text-white mt-1">React + TailAdmin</div>
+          </div>
+
+          <div class="p-4 rounded-xl bg-slate-900/80 border border-slate-800">
+            <span class="text-xs text-rose-400 font-bold">Landing Site</span>
+            <div class="text-base font-bold text-white mt-1">Astro.js</div>
+          </div>
+
+          <div class="p-4 rounded-xl bg-slate-900/80 border border-slate-800">
+            <span class="text-xs text-indigo-400 font-bold">Nostr Engine</span>
+            <div class="text-base font-bold text-white mt-1">nostr-tools</div>
+          </div>
+
+          <div class="p-4 rounded-xl bg-slate-900/80 border border-slate-800">
+            <span class="text-xs text-teal-400 font-bold">Monorepo</span>
+            <div class="text-base font-bold text-white mt-1">pnpm Workspaces</div>
+          </div>
+        </div>
+      </section>
+
+      <!-- SLIDE 9: Competitive Advantage -->
+      <section class="pitch-slide hidden w-full p-8 sm:p-12 rounded-3xl glass-panel border border-brand-border/60 shadow-2xl flex flex-col justify-center min-h-[500px]">
+        <div class="text-xs font-mono font-bold uppercase tracking-wider text-pink-400 mb-2">Competitive Edge</div>
+        <h2 class="text-2xl sm:text-4xl font-extrabold text-white mb-6">Why NostrBridge Wins</h2>
+
+        <div class="overflow-x-auto">
+          <table class="w-full text-left text-xs text-slate-300">
+            <thead>
+              <tr class="border-b border-slate-800 text-slate-400">
+                <th class="pb-3 font-semibold">Feature</th>
+                <th class="pb-3 font-semibold text-brand-accent">NostrBridge</th>
+                <th class="pb-3 font-semibold">Zapier / Make</th>
+                <th class="pb-3 font-semibold">Self-Hosted Scripts</th>
+              </tr>
+            </thead>
+            <tbody class="divide-y divide-slate-800/60">
+              <tr>
+                <td class="py-3 font-medium text-white">Nostr Native Standards</td>
+                <td class="py-3 text-emerald-400 font-bold">✅ NIP-01, 57, 98, 46</td>
+                <td class="py-3 text-rose-400">❌ None</td>
+                <td class="py-3 text-amber-400">⚠️ Manual work</td>
+              </tr>
+              <tr>
+                <td class="py-3 font-medium text-white">Zero-Trust NIP-46 Signing</td>
+                <td class="py-3 text-emerald-400 font-bold">✅ Native</td>
+                <td class="py-3 text-rose-400">❌ N/A</td>
+                <td class="py-3 text-amber-400">⚠️ Complex setup</td>
+              </tr>
+              <tr>
+                <td class="py-3 font-medium text-white">Lightning Zap Billing</td>
+                <td class="py-3 text-emerald-400 font-bold">✅ Pay-as-you-go Sats</td>
+                <td class="py-3 text-rose-400">❌ Credit Card Only</td>
+                <td class="py-3 text-slate-500">N/A</td>
+              </tr>
+              <tr>
+                <td class="py-3 font-medium text-white">Global Edge Latency</td>
+                <td class="py-3 text-emerald-400 font-bold">✅ &lt; 100ms</td>
+                <td class="py-3 text-amber-400">⚠️ Multi-second</td>
+                <td class="py-3 text-amber-400">⚠️ Depends on VPS</td>
+              </tr>
+            </tbody>
+          </table>
+        </div>
+      </section>
+
+      <!-- SLIDE 10: Call to Action -->
+      <section class="pitch-slide hidden w-full p-8 sm:p-12 rounded-3xl glass-panel border border-brand-border/60 shadow-2xl flex flex-col justify-center items-center text-center min-h-[500px]">
+        <div class="w-16 h-16 rounded-2xl bg-gradient-to-br from-brand-accent to-purple-800 flex items-center justify-center font-bold text-3xl text-white shadow-xl shadow-brand-accent/30 mb-6">
+          ⚡
+        </div>
+        <h2 class="text-3xl sm:text-5xl font-black text-white tracking-tight mb-4">
+          Ready to Bridge the Web to Nostr?
+        </h2>
+        <p class="text-sm sm:text-base text-slate-300 max-w-xl mb-8 leading-relaxed">
+          Create your first webhook endpoint in less than two minutes. Zero servers to manage, pay only for what you run.
+        </p>
+
+        <div class="flex flex-wrap gap-4 justify-center">
+          <a
+            href="https://app.bridge.workouse.com"
+            class="px-6 py-3 rounded-xl bg-brand-accent hover:bg-brand-hover text-white text-sm font-bold shadow-lg shadow-brand-accent/30 transition-all hover:scale-105"
+          >
+            Launch Dashboard &rarr;
+          </a>
+          <a
+            href="/docs"
+            class="px-6 py-3 rounded-xl bg-slate-800 hover:bg-slate-700 text-slate-200 text-sm font-semibold border border-slate-700 transition-colors"
+          >
+            Read Documentation
+          </a>
+        </div>
+      </section>
+
+    </div>
+
+    <!-- Keyboard Shortcuts Footer -->
+    <div class="mt-6 flex flex-wrap items-center justify-between gap-2 text-[11px] text-slate-400 px-2">
+      <div class="flex items-center gap-2">
+        <span class="px-1.5 py-0.5 rounded bg-slate-800 border border-slate-700 font-mono text-[10px] text-slate-300">←</span>
+        <span class="px-1.5 py-0.5 rounded bg-slate-800 border border-slate-700 font-mono text-[10px] text-slate-300">→</span>
+        <span>or</span>
+        <span class="px-2 py-0.5 rounded bg-slate-800 border border-slate-700 font-mono text-[10px] text-slate-300">Space</span>
+        <span>to navigate slides</span>
+      </div>
+      <div>
+        <span>NostrBridge Pitch Deck &bull; Workouse Studio</span>
+      </div>
+    </div>
+  </div>
+</Layout>
+
+<script>
+  let currentSlide = 0;
+  const slides = document.querySelectorAll<HTMLElement>('.pitch-slide');
+  const slideIndicator = document.getElementById('slide-indicator');
+  const progressBar = document.getElementById('progress-bar');
+  const prevBtn = document.getElementById('prev-slide-btn') as HTMLButtonElement;
+  const nextBtn = document.getElementById('next-slide-btn') as HTMLButtonElement;
+  const fullscreenBtn = document.getElementById('fullscreen-btn');
+
+  function updateSlide(index: number) {
+    if (index < 0 || index >= slides.length) return;
+    
+    slides.forEach((slide, i) => {
+      if (i === index) {
+        slide.classList.remove('hidden');
+        slide.classList.add('active');
+      } else {
+        slide.classList.add('hidden');
+        slide.classList.remove('active');
+      }
+    });
+
+    currentSlide = index;
+
+    if (slideIndicator) {
+      slideIndicator.textContent = `Slide ${currentSlide + 1} / ${slides.length}`;
+    }
+
+    if (progressBar) {
+      progressBar.style.width = `${((currentSlide + 1) / slides.length) * 100}%`;
+    }
+
+    if (prevBtn) prevBtn.disabled = currentSlide === 0;
+    if (nextBtn) nextBtn.disabled = currentSlide === slides.length - 1;
+  }
+
+  prevBtn?.addEventListener('click', () => updateSlide(currentSlide - 1));
+  nextBtn?.addEventListener('click', () => updateSlide(currentSlide + 1));
+
+  // Keyboard navigation
+  window.addEventListener('keydown', (e) => {
+    if (e.key === 'ArrowRight' || e.key === ' ') {
+      e.preventDefault();
+      updateSlide(currentSlide + 1);
+    } else if (e.key === 'ArrowLeft') {
+      e.preventDefault();
+      updateSlide(currentSlide - 1);
+    }
+  });
+
+  // Fullscreen toggle
+  fullscreenBtn?.addEventListener('click', () => {
+    if (!document.fullscreenElement) {
+      document.documentElement.requestFullscreen().catch(() => {});
+    } else {
+      document.exitFullscreen().catch(() => {});
+    }
+  });
+
+  // Use case vertical tab switcher
+  const tabs = document.querySelectorAll<HTMLButtonElement>('.usecase-tab');
+  const panels = document.querySelectorAll<HTMLElement>('.usecase-panel');
+
+  tabs.forEach((tab) => {
+    tab.addEventListener('click', () => {
+      const targetId = tab.dataset.target;
+      
+      tabs.forEach((t) => {
+        t.classList.remove('bg-brand-accent', 'text-white');
+        t.classList.add('bg-slate-800', 'text-slate-300');
+      });
+
+      tab.classList.remove('bg-slate-800', 'text-slate-300');
+      tab.classList.add('bg-brand-accent', 'text-white');
+
+      panels.forEach((panel) => {
+        if (panel.id === targetId) {
+          panel.classList.remove('hidden');
+        } else {
+          panel.classList.add('hidden');
+        }
+      });
+    });
+  });
+
+  // Initial state setup
+  updateSlide(0);
+</script>

@@ -1,5 +1,6 @@
 import React, { useEffect, useState } from "react";
 import { apiRequest } from "../lib/api";
+import { trackEvent } from "../lib/analytics";
 import {
   CheckCircle2,
   XCircle,
@@ -14,6 +15,8 @@ import {
   Send,
   Server,
   RefreshCw,
+  Bug,
+  HelpCircle,
 } from "lucide-react";
 
 interface WebhookLogItem {
@@ -33,6 +36,19 @@ interface RelayPublishResult {
   success: boolean;
   message?: string;
   roundtripMs?: number;
+}
+
+interface ExecutionErrorDetail {
+  stage:
+    | "CONDITION_EVALUATION"
+    | "TEMPLATE_COMPILATION"
+    | "EVENT_SIGNING"
+    | "RELAY_BROADCAST"
+    | "SYSTEM_ERROR";
+  error: string;
+  code?: string;
+  timestamp?: string;
+  details?: Record<string, unknown>;
 }
 
 interface PaginationMeta {
@@ -63,7 +79,58 @@ export const LogExplorerPage: React.FC = () => {
   } | null>(null);
   const [showRawRelayJson, setShowRawRelayJson] = useState<boolean>(false);
 
+  const getExecutionErrorDetail = (
+    details: unknown,
+  ): ExecutionErrorDetail | null => {
+    if (!details) return null;
+    if (typeof details === "object" && details !== null) {
+      if ("error_detail" in details && details.error_detail) {
+        return details.error_detail as ExecutionErrorDetail;
+      }
+    }
+    if (Array.isArray(details)) {
+      for (const item of details) {
+        if (item && typeof item === "object") {
+          if ("error" in item && typeof item.error === "string") {
+            return {
+              stage: "SYSTEM_ERROR",
+              error: item.error,
+            };
+          }
+          if (
+            "message" in item &&
+            typeof item.message === "string" &&
+            !("relay" in item)
+          ) {
+            return {
+              stage: "CONDITION_EVALUATION",
+              error: item.message,
+            };
+          }
+        }
+      }
+    }
+    return null;
+  };
+
   const getRelayDeliveryList = (details: unknown): RelayPublishResult[] => {
+    if (!details) return [];
+    if (
+      typeof details === "object" &&
+      details !== null &&
+      "relay_results" in details &&
+      Array.isArray((details as { relay_results: unknown }).relay_results)
+    ) {
+      return (
+        details as { relay_results: RelayPublishResult[] }
+      ).relay_results.filter(
+        (item) =>
+          item &&
+          typeof item === "object" &&
+          "relay" in item &&
+          typeof item.relay === "string",
+      );
+    }
     if (Array.isArray(details)) {
       return details.filter(
         (item) =>
@@ -74,6 +141,21 @@ export const LogExplorerPage: React.FC = () => {
       ) as RelayPublishResult[];
     }
     return [];
+  };
+
+  const getStageGuidance = (stage?: string): string => {
+    switch (stage) {
+      case "EVENT_SIGNING":
+        return "Check your rule's signing configuration (NIP-46 remote signer connection, private key, or relay connectivity).";
+      case "TEMPLATE_COMPILATION":
+        return "Check your content template syntax and ensure referenced JSON fields match the incoming payload.";
+      case "RELAY_BROADCAST":
+        return "Verify that target relays are reachable and accepting events without authentication or rate limits.";
+      case "CONDITION_EVALUATION":
+        return "The incoming payload did not satisfy the rule's filter condition or condition evaluation failed.";
+      default:
+        return "Review the raw execution payload and relay log output for additional context.";
+    }
   };
 
   const handleReshare = async (
@@ -99,6 +181,7 @@ export const LogExplorerPage: React.FC = () => {
       });
 
       if (res.success) {
+        trackEvent("log_reshared", { logId, scope });
         setReshareMessage({
           type: "success",
           text: res.message || "Event successfully reshared to target relays!",
@@ -266,7 +349,16 @@ export const LogExplorerPage: React.FC = () => {
                       {new Date(log.created_at).toLocaleString()}
                     </td>
                     <td className="py-4 px-6 font-semibold text-white">
-                      {log.rule_name || "Webhook Rule"}
+                      <div>{log.rule_name || "Webhook Rule"}</div>
+                      {log.status === "FAILED" &&
+                        getExecutionErrorDetail(log.delivery_details) && (
+                          <div className="text-[11px] font-normal text-rose-400 font-mono mt-0.5 truncate max-w-xs">
+                            {
+                              getExecutionErrorDetail(log.delivery_details)
+                                ?.error
+                            }
+                          </div>
+                        )}
                     </td>
                     <td className="py-4 px-6">{getStatusBadge(log.status)}</td>
                     <td className="py-4 px-6 font-mono text-amber-400">
@@ -382,7 +474,55 @@ export const LogExplorerPage: React.FC = () => {
             </div>
 
             {/* Content View */}
-            <div className="flex-1 p-6 overflow-y-auto">
+            <div className="flex-1 p-6 overflow-y-auto space-y-4">
+              {((): React.ReactNode => {
+                const errDetail = getExecutionErrorDetail(
+                  selectedLog.delivery_details,
+                );
+                if (
+                  !errDetail &&
+                  selectedLog.status !== "FAILED" &&
+                  selectedLog.status !== "SKIPPED"
+                ) {
+                  return null;
+                }
+                const isSkipped = selectedLog.status === "SKIPPED";
+                return (
+                  <div
+                    className={`p-4 rounded-xl border text-xs space-y-2.5 ${
+                      isSkipped
+                        ? "bg-amber-500/10 border-amber-500/30 text-amber-200"
+                        : "bg-rose-500/10 border-rose-500/30 text-rose-200"
+                    }`}
+                  >
+                    <div className="flex items-center justify-between">
+                      <div className="flex items-center gap-2 font-semibold text-sm">
+                        <Bug
+                          className={`w-4 h-4 ${isSkipped ? "text-amber-400" : "text-rose-400"}`}
+                        />
+                        <span>Execution Debug & Failure Detail</span>
+                      </div>
+                      {errDetail?.stage && (
+                        <span className="px-2.5 py-0.5 rounded text-[10px] font-mono font-bold uppercase bg-black/40 border border-white/10 tracking-wider">
+                          Stage: {errDetail.stage}
+                        </span>
+                      )}
+                    </div>
+
+                    <div className="bg-black/60 p-3 rounded-lg border border-white/10 font-mono text-[11px] text-gray-200 break-words leading-relaxed">
+                      {errDetail?.error ||
+                        (isSkipped
+                          ? "Condition filter evaluated to false"
+                          : "Task execution failed")}
+                    </div>
+
+                    <div className="text-[11px] text-gray-400 flex items-start gap-1.5 pt-0.5">
+                      <HelpCircle className="w-3.5 h-3.5 text-purple-400 shrink-0 mt-0.5" />
+                      <span>{getStageGuidance(errDetail?.stage)}</span>
+                    </div>
+                  </div>
+                );
+              })()}
               {activeTab === "payload" && (
                 <div className="bg-gray-950 p-4 rounded-xl border border-gray-800 font-mono text-xs text-gray-300 overflow-x-auto">
                   <pre>

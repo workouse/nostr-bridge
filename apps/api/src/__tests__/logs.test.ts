@@ -190,10 +190,95 @@ describe("Execution Logs API Endpoints", () => {
     const data = await res.json<{
       success: boolean;
       message: string;
-      delivery_details: unknown[];
+      delivery_details: unknown;
     }>();
     expect(data.success).toBe(true);
     expect(data.message).toContain("Reshared event");
-    expect(Array.isArray(data.delivery_details)).toBe(true);
+    expect(data.delivery_details).toBeDefined();
+  });
+
+  it("GET /api/v1/logs parses structured error details for failed logs", async () => {
+    const { privkey } = generateEphemeralKeypair();
+    const url = "http://localhost/api/v1/logs";
+    const authHeader = await buildNip98Header(url, "GET", privkey);
+
+    const customEnv = {
+      ...mockEnv,
+      DB: {
+        prepare: (
+          _query: string,
+        ): {
+          bind: () => {
+            first: () => Promise<{ count: number }>;
+            all: () => Promise<{ results: unknown[] }>;
+            run: () => Promise<{ success: boolean }>;
+          };
+        } => ({
+          bind: (): {
+            first: () => Promise<{ count: number }>;
+            all: () => Promise<{ results: unknown[] }>;
+            run: () => Promise<{ success: boolean }>;
+          } => ({
+            first: async (): Promise<{ count: number }> => ({ count: 1 }),
+            all: async (): Promise<{ results: unknown[] }> => ({
+              results: [
+                {
+                  id: "failed-log-1",
+                  rule_id: "rule-1",
+                  status: "FAILED",
+                  incoming_payload: JSON.stringify({ action: "test" }),
+                  generated_event: null,
+                  delivery_details: JSON.stringify({
+                    error_detail: {
+                      stage: "EVENT_SIGNING",
+                      error:
+                        "NIP-46 remote signer connection timed out after 10000ms",
+                      timestamp: new Date().toISOString(),
+                    },
+                    relay_results: [],
+                  }),
+                  credits_deducted: 0,
+                  created_at: new Date().toISOString(),
+                  rule_name: "Failing Rule",
+                },
+              ],
+            }),
+            run: async (): Promise<{ success: boolean }> => ({ success: true }),
+          }),
+        }),
+      },
+    };
+
+    const res = await app.request(
+      url,
+      {
+        method: "GET",
+        headers: { Authorization: authHeader },
+      },
+      customEnv,
+    );
+
+    expect(res.status).toBe(200);
+    const data = await res.json<{
+      success: boolean;
+      logs: Array<{
+        id: string;
+        status: string;
+        delivery_details: {
+          error_detail: { stage: string; error: string };
+          relay_results: unknown[];
+        };
+      }>;
+    }>();
+
+    expect(data.success).toBe(true);
+    expect(data.logs.length).toBe(1);
+    expect(data.logs[0].status).toBe("FAILED");
+    expect(data.logs[0].delivery_details.error_detail.stage).toBe(
+      "EVENT_SIGNING",
+    );
+    expect(data.logs[0].delivery_details.error_detail.error).toContain(
+      "NIP-46 remote signer",
+    );
   });
 });

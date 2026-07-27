@@ -8,13 +8,17 @@ import {
   type Rule,
   type User,
   type PostType,
+  type ExecutionErrorDetail,
 } from "@nostrbridge/shared";
 import {
   signRuleEvent,
   broadcastToRelays,
   type UnsignedNostrEvent,
+  type RelayPublishResult,
+  type SignedNostrEvent,
 } from "@nostrbridge/nostr";
 import { verifyWebhookSignature } from "../services/webhook-verifier";
+import { getSystemNip46Keypair } from "../services/system-keys";
 import type { AppEnv, Env } from "../types";
 
 export const webhookRouter = new Hono<AppEnv>();
@@ -199,13 +203,38 @@ async function processWebhookExecution(
   }
 
   // 1. Evaluate condition filter
-  const matchesCondition = evaluateCondition(
-    rule.condition_filter,
-    parsedPayload,
-  );
+  let matchesCondition = false;
+  try {
+    matchesCondition = evaluateCondition(rule.condition_filter, parsedPayload);
+  } catch (err) {
+    const errorMsg = err instanceof Error ? err.message : String(err);
+    const errorDetail: ExecutionErrorDetail = {
+      stage: "CONDITION_EVALUATION",
+      error: `Condition evaluation error: ${errorMsg}`,
+      timestamp: createdAt,
+    };
+    await env.DB.prepare(
+      `INSERT INTO webhook_logs (id, rule_id, status, incoming_payload, generated_event, delivery_details, credits_deducted, created_at)
+       VALUES (?, ?, 'FAILED', ?, NULL, ?, 0, ?)`,
+    )
+      .bind(
+        logId,
+        rule.id,
+        rawPayloadStr,
+        JSON.stringify({ error_detail: errorDetail, relay_results: [] }),
+        createdAt,
+      )
+      .run();
+    return;
+  }
 
   if (!matchesCondition) {
     // Log SKIPPED status
+    const skipDetail: ExecutionErrorDetail = {
+      stage: "CONDITION_EVALUATION",
+      error: "Condition filter evaluated to false",
+      timestamp: createdAt,
+    };
     await env.DB.prepare(
       `INSERT INTO webhook_logs (id, rule_id, status, incoming_payload, generated_event, delivery_details, credits_deducted, created_at)
        VALUES (?, ?, 'SKIPPED', ?, NULL, ?, 0, ?)`,
@@ -214,7 +243,7 @@ async function processWebhookExecution(
         logId,
         rule.id,
         rawPayloadStr,
-        JSON.stringify([{ message: "Condition filter evaluated to false" }]),
+        JSON.stringify({ error_detail: skipDetail, relay_results: [] }),
         createdAt,
       )
       .run();
@@ -222,7 +251,31 @@ async function processWebhookExecution(
   }
 
   // 2. Compile content template & determine NIP post type specs
-  const compiledContent = compileTemplate(rule.template, parsedPayload);
+  let compiledContent = "";
+  try {
+    compiledContent = compileTemplate(rule.template, parsedPayload);
+  } catch (err) {
+    const errorMsg = err instanceof Error ? err.message : String(err);
+    const errorDetail: ExecutionErrorDetail = {
+      stage: "TEMPLATE_COMPILATION",
+      error: `Template compilation failed: ${errorMsg}`,
+      timestamp: createdAt,
+    };
+    await env.DB.prepare(
+      `INSERT INTO webhook_logs (id, rule_id, status, incoming_payload, generated_event, delivery_details, credits_deducted, created_at)
+       VALUES (?, ?, 'FAILED', ?, NULL, ?, 0, ?)`,
+    )
+      .bind(
+        logId,
+        rule.id,
+        rawPayloadStr,
+        JSON.stringify({ error_detail: errorDetail, relay_results: [] }),
+        createdAt,
+      )
+      .run();
+    return;
+  }
+
   const nipSpec = getNipSpecification((rule.post_type as PostType) || "NOTE");
 
   const tags = [...nipSpec.defaultTags];
@@ -237,41 +290,91 @@ async function processWebhookExecution(
     content: compiledContent,
   };
 
-  let creditsDeducted = 0;
   let signedEventJson: string | null = null;
-  let deliveryDetailsJson = "[]";
-  let status = "FAILED";
+  let signedEvent: SignedNostrEvent;
+  try {
+    if (rule.signing_type === "NIP_46" && !rule.bot_privkey) {
+      const systemKp = await getSystemNip46Keypair(env);
+      rule.bot_privkey = systemKp.privkey;
+      rule.bot_pubkey = systemKp.pubkey;
+    }
+    signedEvent = await signRuleEvent(unsignedEvent, rule, env.ENCRYPTION_KEY);
+    signedEventJson = JSON.stringify(signedEvent);
+  } catch (err) {
+    const errorMsg = err instanceof Error ? err.message : String(err);
+    const errorDetail: ExecutionErrorDetail = {
+      stage: "EVENT_SIGNING",
+      error: `Event signing failed (${rule.signing_type}): ${errorMsg}`,
+      timestamp: createdAt,
+      details: { signing_type: rule.signing_type, bot_pubkey: rule.bot_pubkey },
+    };
+    await env.DB.prepare(
+      `INSERT INTO webhook_logs (id, rule_id, status, incoming_payload, generated_event, delivery_details, credits_deducted, created_at)
+       VALUES (?, ?, 'FAILED', ?, NULL, ?, 0, ?)`,
+    )
+      .bind(
+        logId,
+        rule.id,
+        rawPayloadStr,
+        JSON.stringify({ error_detail: errorDetail, relay_results: [] }),
+        createdAt,
+      )
+      .run();
+    return;
+  }
+
+  let deliveryResults: RelayPublishResult[] = [];
+  let executionErrorDetail: ExecutionErrorDetail | null = null;
 
   try {
-    // 3. Sign event
-    const signedEvent = await signRuleEvent(
-      unsignedEvent,
-      rule,
-      env.ENCRYPTION_KEY,
-    );
-    signedEventJson = JSON.stringify(signedEvent);
-
     // 4. Parse target relays
     const targetRelays: string[] =
       typeof rule.target_relays === "string"
         ? JSON.parse(rule.target_relays)
         : rule.target_relays;
 
-    // 5. Broadcast to relays over WebSockets
-    const deliveryResults = await broadcastToRelays(targetRelays, signedEvent);
-    deliveryDetailsJson = JSON.stringify(deliveryResults);
-
-    const anySuccess = deliveryResults.some((r) => r.success);
-    status = anySuccess ? "SUCCESS" : "FAILED";
-
-    if (user.subscription_tier === "PAY_GO") {
-      creditsDeducted = 10;
+    if (!targetRelays || targetRelays.length === 0) {
+      executionErrorDetail = {
+        stage: "RELAY_BROADCAST",
+        error: "No target relays configured for this rule",
+        timestamp: createdAt,
+      };
+    } else {
+      // 5. Broadcast to relays over WebSockets
+      deliveryResults = await broadcastToRelays(targetRelays, signedEvent);
+      const anySuccess = deliveryResults.some((r) => r.success);
+      if (!anySuccess) {
+        const failureSummaries = deliveryResults
+          .map((r) => `${r.relay}: ${r.message || "Failed to accept event"}`)
+          .join("; ");
+        executionErrorDetail = {
+          stage: "RELAY_BROADCAST",
+          error: `All ${deliveryResults.length} relay(s) failed to accept event: ${failureSummaries}`,
+          timestamp: createdAt,
+        };
+      }
     }
   } catch (err) {
     const errorMsg = err instanceof Error ? err.message : String(err);
-    deliveryDetailsJson = JSON.stringify([{ error: errorMsg }]);
-    status = "FAILED";
+    executionErrorDetail = {
+      stage: "RELAY_BROADCAST",
+      error: `Relay broadcast error: ${errorMsg}`,
+      timestamp: createdAt,
+    };
   }
+
+  const anySuccess = deliveryResults.some((r) => r.success);
+  const status = anySuccess ? "SUCCESS" : "FAILED";
+  let creditsDeducted = 0;
+
+  if (anySuccess && user.subscription_tier === "PAY_GO") {
+    creditsDeducted = 10;
+  }
+
+  const deliveryDetailsJson = JSON.stringify({
+    error_detail: executionErrorDetail,
+    relay_results: deliveryResults,
+  });
 
   // 6. Update user shares & credit balance in D1
   if (creditsDeducted > 0) {

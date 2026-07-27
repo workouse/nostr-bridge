@@ -109,12 +109,14 @@ export function buildNip46EventTemplate(
 
 import { nip19 } from "nostr-tools";
 import { decryptNsec } from "./crypto";
+import { parseBunkerUri, requestNip46Signature } from "./nip46Client";
 
 export interface RuleSigningConfig {
   signing_type: "EPHEMERAL" | "USER_NSEC" | "NIP_46";
   encrypted_nsec?: string | null;
   bot_privkey?: string | null;
   bot_pubkey?: string | null;
+  nip46_bunker_uri?: string | null;
 }
 
 export async function signRuleEvent(
@@ -172,9 +174,14 @@ export async function signRuleEvent(
   }
 
   if (config.signing_type === "NIP_46") {
-    throw new Error(
-      "NIP-46 remote signing requires NIP-46 client instance; use requestNip46Signature()",
-    );
+    if (!config.nip46_bunker_uri) {
+      throw new Error("Rule relies on NIP_46 but nip46_bunker_uri is missing");
+    }
+    const options = parseBunkerUri(config.nip46_bunker_uri);
+    if (config.bot_privkey) {
+      options.clientPrivkey = config.bot_privkey;
+    }
+    return requestNip46Signature(event, options);
   }
 
   throw new Error(`Unsupported signing_type: ${config.signing_type}`);

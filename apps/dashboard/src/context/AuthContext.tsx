@@ -3,6 +3,7 @@ import type { User } from "@nostrbridge/shared";
 import { fetchNostrProfile, type NostrUserProfile } from "@nostrbridge/nostr";
 import { apiRequest, getStoredToken, removeStoredToken } from "../lib/api";
 import { loginWithNostrExtension } from "../lib/nostr-auth";
+import { initAttribution, trackEvent, setGAUser } from "../lib/analytics";
 
 interface AuthContextType {
   user: User | null;
@@ -24,6 +25,10 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({
   const [userProfile, setUserProfile] = useState<NostrUserProfile | null>(null);
   const [token, setToken] = useState<string | null>(getStoredToken());
   const [isLoading, setIsLoading] = useState<boolean>(true);
+
+  useEffect(() => {
+    initAttribution();
+  }, []);
 
   const loadProfile = async (pubkey: string): Promise<void> => {
     try {
@@ -53,6 +58,7 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({
       if (res.success && res.user) {
         setUser(res.user);
         setToken(currentToken);
+        setGAUser(res.user.pubkey);
         loadProfile(res.user.pubkey);
       } else {
         removeStoredToken();
@@ -80,6 +86,11 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({
       const res = await loginWithNostrExtension();
       setUser(res.user);
       setToken(res.token);
+      setGAUser(res.user.pubkey);
+      trackEvent("login", {
+        method: "nip07_extension",
+        user_id: res.user.pubkey,
+      });
       loadProfile(res.user.pubkey);
     } finally {
       setIsLoading(false);

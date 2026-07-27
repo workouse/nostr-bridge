@@ -10,6 +10,54 @@ import { LogExplorerPage } from "./pages/LogExplorerPage";
 import { BillingPage } from "./pages/BillingPage";
 import { ProfilePage } from "./pages/ProfilePage";
 
+import { apiRequest } from "./lib/api";
+
+const PromoAutoClaimer: React.FC = () => {
+  const { isAuthenticated, refreshUser } = useAuth();
+
+  React.useEffect(() => {
+    const params = new URLSearchParams(window.location.search);
+    const ref = params.get("ref");
+    const promo = params.get("promo");
+
+    if (promo) {
+      sessionStorage.setItem("pending_promo_code", promo.toUpperCase());
+    } else if (ref && ref.toLowerCase() === "producthunt") {
+      sessionStorage.setItem("pending_promo_code", "PH1000");
+    }
+  }, []);
+
+  React.useEffect(() => {
+    if (!isAuthenticated) return;
+
+    const pendingCode = sessionStorage.getItem("pending_promo_code");
+    if (!pendingCode) return;
+
+    const autoClaim = async (): Promise<void> => {
+      try {
+        const res = await apiRequest<{ success: boolean }>(
+          "/api/v1/billing/claim-promo",
+          {
+            method: "POST",
+            body: JSON.stringify({ code: pendingCode }),
+          },
+        );
+
+        sessionStorage.removeItem("pending_promo_code");
+        if (res.success) {
+          await refreshUser();
+        }
+      } catch (_e) {
+        sessionStorage.removeItem("pending_promo_code");
+      }
+    };
+
+    autoClaim();
+  }, [isAuthenticated]);
+
+  return null;
+};
+
 const ProtectedRoute: React.FC<{ children: React.ReactNode }> = ({
   children,
 }) => {
@@ -33,6 +81,7 @@ const ProtectedRoute: React.FC<{ children: React.ReactNode }> = ({
 export const App: React.FC = () => {
   return (
     <AuthProvider>
+      <PromoAutoClaimer />
       <BrowserRouter>
         <Routes>
           <Route path="/login" element={<LoginPage />} />

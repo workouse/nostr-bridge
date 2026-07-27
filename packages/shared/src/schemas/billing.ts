@@ -5,6 +5,7 @@ export const TransactionTypeSchema = z.enum([
   "PREMIUM_PURCHASE",
   "ENDPOINT_CREATION",
   "WEBHOOK_SHARE",
+  "PROMO_CLAIM",
 ]);
 
 export type TransactionType = z.infer<typeof TransactionTypeSchema>;
@@ -29,3 +30,22 @@ export const BillingTransactionSchema = z.object({
 });
 
 export type BillingTransaction = z.infer<typeof BillingTransactionSchema>;
+
+export const ClaimPromoSchema = z.object({
+  code: z
+    .string()
+    .min(1, "Promo code is required")
+    .transform((val) => val.trim().toUpperCase()),
+});
+
+export type ClaimPromoInput = z.infer<typeof ClaimPromoSchema>;
+
+export const ClaimPromoResponseSchema = z.object({
+  success: z.boolean(),
+  message: z.string().optional(),
+  creditsAdded: z.number().optional(),
+  newBalance: z.number().optional(),
+  error: z.string().optional(),
+});
+
+export type ClaimPromoResponse = z.infer<typeof ClaimPromoResponseSchema>;

@@ -1,7 +1,7 @@
 import React, { useState } from "react";
 import { useNavigate, Navigate } from "react-router-dom";
 import { useAuth } from "../context/AuthContext";
-import { hasNip07Extension } from "../lib/nostr-auth";
+import { useNip07Extension } from "../hooks/useNip07Extension";
 import {
   Zap,
   ShieldCheck,
@@ -9,6 +9,7 @@ import {
   ArrowRight,
   ExternalLink,
   KeyRound,
+  RefreshCw,
 } from "lucide-react";
 
 export const LoginPage: React.FC = () => {
@@ -16,7 +17,11 @@ export const LoginPage: React.FC = () => {
   const navigate = useNavigate();
   const [error, setError] = useState<string | null>(null);
   const [isSigning, setIsSigning] = useState<boolean>(false);
-  const extensionAvailable = hasNip07Extension();
+  const {
+    isAvailable: extensionAvailable,
+    isChecking,
+    checkExtension,
+  } = useNip07Extension();
 
   if (isAuthenticated) {
     return <Navigate to="/dashboard" replace />;
@@ -24,6 +29,15 @@ export const LoginPage: React.FC = () => {
 
   const handleLogin = async (): Promise<void> => {
     setError(null);
+    // Dynamic re-check in case window.nostr was injected right before user clicked
+    const available = checkExtension();
+    if (!available) {
+      setError(
+        "No NIP-07 Nostr extension (nos2x, Alby, Amber) detected. If using Brave or nos2x, ensure extension site permissions are enabled and click Re-check.",
+      );
+      return;
+    }
+
     setIsSigning(true);
     try {
       await login();
@@ -68,26 +82,45 @@ export const LoginPage: React.FC = () => {
           ) : (
             <AlertCircle className="w-5 h-5 text-amber-400 shrink-0 mt-0.5" />
           )}
-          <div className="space-y-1">
-            <p className="font-semibold">
-              {extensionAvailable
-                ? "Nostr Extension Detected"
-                : "No Nostr Extension Found"}
-            </p>
+          <div className="space-y-1 w-full">
+            <div className="flex items-center justify-between">
+              <p className="font-semibold">
+                {extensionAvailable
+                  ? "Nostr Extension Detected"
+                  : isChecking
+                    ? "Checking for Nostr Extension..."
+                    : "No Nostr Extension Found"}
+              </p>
+              {!extensionAvailable && (
+                <button
+                  type="button"
+                  onClick={() => checkExtension()}
+                  className="inline-flex items-center gap-1 px-2 py-1 rounded bg-amber-500/20 hover:bg-amber-500/30 text-amber-300 text-[11px] font-medium transition-colors"
+                  title="Re-check for window.nostr extension"
+                >
+                  <RefreshCw
+                    className={`w-3 h-3 ${isChecking ? "animate-spin" : ""}`}
+                  />
+                  Re-check
+                </button>
+              )}
+            </div>
             <p className="text-gray-400 leading-relaxed">
               {extensionAvailable
-                ? "Your browser extension (Alby / nos2x / Amber) is ready to sign your NIP-98 auth event."
-                : "Install a NIP-07 extension to sign in without exposing private keys."}
+                ? "Your browser extension (nos2x / Alby / Amber) is ready to sign your NIP-98 auth event."
+                : "Install a NIP-07 extension to sign in. If using Brave or nos2x, make sure the extension is enabled for this site."}
             </p>
             {!extensionAvailable && (
-              <a
-                href="https://getalby.com/"
-                target="_blank"
-                rel="noreferrer"
-                className="inline-flex items-center gap-1 text-amber-400 hover:text-amber-300 font-medium underline mt-1"
-              >
-                Get Alby Extension <ExternalLink className="w-3 h-3" />
-              </a>
+              <div className="pt-1 flex items-center gap-3">
+                <a
+                  href="https://getalby.com/"
+                  target="_blank"
+                  rel="noreferrer"
+                  className="inline-flex items-center gap-1 text-amber-400 hover:text-amber-300 font-medium underline"
+                >
+                  Get Alby Extension <ExternalLink className="w-3 h-3" />
+                </a>
+              </div>
             )}
           </div>
         </div>
@@ -103,7 +136,7 @@ export const LoginPage: React.FC = () => {
         {/* Action Button */}
         <button
           onClick={handleLogin}
-          disabled={!extensionAvailable || isSigning}
+          disabled={isSigning}
           className="w-full py-3.5 px-4 bg-gradient-to-r from-purple-600 to-indigo-600 hover:from-purple-500 hover:to-indigo-500 disabled:opacity-50 disabled:cursor-not-allowed text-white font-medium rounded-xl shadow-lg shadow-purple-600/20 flex items-center justify-center gap-2 transition-all duration-200"
         >
           {isSigning ? (

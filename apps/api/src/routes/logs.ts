@@ -227,12 +227,29 @@ logsRouter.post("/:id/retry", async (c) => {
   }
 
   let existingDetails: RelayPublishResult[] = [];
+  let existingErrorDetail: unknown = null;
   try {
     if (logRecord.delivery_details) {
-      existingDetails =
+      const parsed =
         typeof logRecord.delivery_details === "string"
           ? JSON.parse(logRecord.delivery_details)
-          : (logRecord.delivery_details as unknown as RelayPublishResult[]);
+          : logRecord.delivery_details;
+
+      if (Array.isArray(parsed)) {
+        existingDetails = parsed;
+      } else if (parsed && typeof parsed === "object") {
+        if (
+          "relay_results" in parsed &&
+          Array.isArray((parsed as { relay_results: unknown }).relay_results)
+        ) {
+          existingDetails = (parsed as { relay_results: RelayPublishResult[] })
+            .relay_results;
+        }
+        if ("error_detail" in parsed) {
+          existingErrorDetail = (parsed as { error_detail: unknown })
+            .error_detail;
+        }
+      }
     }
   } catch (_e) {
     existingDetails = [];
@@ -311,7 +328,10 @@ logsRouter.post("/:id/retry", async (c) => {
   const updatedDeliveryDetails = Array.from(updatedDetailsMap.values());
   const anySuccess = updatedDeliveryDetails.some((r) => r.success);
   const updatedStatus = anySuccess ? "SUCCESS" : "FAILED";
-  const updatedDeliveryDetailsJson = JSON.stringify(updatedDeliveryDetails);
+  const updatedDeliveryDetailsJson = JSON.stringify({
+    error_detail: anySuccess ? null : existingErrorDetail,
+    relay_results: updatedDeliveryDetails,
+  });
 
   // Update record in database
   await c.env.DB.prepare(

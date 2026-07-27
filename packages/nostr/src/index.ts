@@ -6,3 +6,4 @@ export * from "./broadcaster";
 export * from "./zap";
 export * from "./profileFetcher";
 export * from "./lnurl";
+export { nip19, nip04, nip44 } from "nostr-tools";

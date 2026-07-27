@@ -1,6 +1,6 @@
 import { Hono } from "hono";
 import { z } from "zod";
-import { encryptNsec, generateEphemeralKeypair } from "@nostrbridge/nostr";
+import { encryptNsec, generateEphemeralKeypair, nip19 } from "@nostrbridge/nostr";
 import {
   SigningTypeSchema,
   PostTypeSchema,
@@ -10,10 +10,22 @@ import {
 } from "@nostrbridge/shared";
 import type { AppEnv } from "../types";
 import { requireAuth } from "../middleware/auth";
+import { getSystemNip46Keypair } from "../services/system-keys";
 
 export const rulesRouter = new Hono<AppEnv>();
 
-// Apply auth middleware to all rule management routes
+// Public endpoint for fetching system NIP-46 client public key
+rulesRouter.get("/system-nip46-pubkey", async (c) => {
+  const systemKp = await getSystemNip46Keypair(c.env);
+  const npub = nip19.npubEncode(systemKp.pubkey);
+  return c.json({
+    success: true,
+    pubkey: systemKp.pubkey,
+    npub,
+  });
+});
+
+// Apply auth middleware to all remaining rule management routes
 rulesRouter.use("*", requireAuth);
 
 const CreateRuleInputSchema = z.object({
@@ -29,6 +41,7 @@ const CreateRuleInputSchema = z.object({
   webhook_secret: z.string().nullable().optional(),
   post_type: PostTypeSchema.optional().default("NOTE"),
   nip51_list_id: z.string().nullable().optional(),
+  nip46_bunker_uri: z.string().nullable().optional(),
   active: z.boolean().default(true),
 });
 
@@ -149,6 +162,10 @@ rulesRouter.post("/", async (c) => {
     const kp = generateEphemeralKeypair();
     botPubkey = kp.pubkey;
     botPrivkey = kp.privkey;
+  } else if (input.signing_type === "NIP_46") {
+    const systemKp = await getSystemNip46Keypair(c.env);
+    botPubkey = systemKp.pubkey;
+    botPrivkey = systemKp.privkey;
   } else if (input.signing_type === "USER_NSEC") {
     if (!input.nsec) {
       return c.json(
@@ -170,8 +187,8 @@ rulesRouter.post("/", async (c) => {
 
   // Save rule in database
   await c.env.DB.prepare(
-    `INSERT INTO rules (id, user_pubkey, name, signing_type, encrypted_nsec, bot_pubkey, bot_privkey, template, condition_filter, target_relays, provider, webhook_secret, post_type, nip51_list_id, active, created_at)
-     VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`,
+    `INSERT INTO rules (id, user_pubkey, name, signing_type, encrypted_nsec, bot_pubkey, bot_privkey, template, condition_filter, target_relays, provider, webhook_secret, post_type, nip51_list_id, nip46_bunker_uri, active, created_at)
+     VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`,
   )
     .bind(
       ruleId,
@@ -188,6 +205,7 @@ rulesRouter.post("/", async (c) => {
       input.webhook_secret ?? null,
       input.post_type ?? "NOTE",
       input.nip51_list_id ?? null,
+      input.nip46_bunker_uri ?? null,
       activeFlag,
       createdAt,
     )
@@ -306,11 +324,15 @@ rulesRouter.put("/:id", async (c) => {
     input.nip51_list_id !== undefined
       ? input.nip51_list_id
       : existingRule.nip51_list_id;
+  const nip46BunkerUri =
+    input.nip46_bunker_uri !== undefined
+      ? input.nip46_bunker_uri
+      : existingRule.nip46_bunker_uri;
   const active =
     input.active !== undefined ? (input.active ? 1 : 0) : existingRule.active;
 
   await c.env.DB.prepare(
-    `UPDATE rules SET name = ?, signing_type = ?, encrypted_nsec = ?, template = ?, condition_filter = ?, target_relays = ?, provider = ?, webhook_secret = ?, post_type = ?, nip51_list_id = ?, active = ?
+    `UPDATE rules SET name = ?, signing_type = ?, encrypted_nsec = ?, template = ?, condition_filter = ?, target_relays = ?, provider = ?, webhook_secret = ?, post_type = ?, nip51_list_id = ?, nip46_bunker_uri = ?, active = ?
      WHERE id = ? AND user_pubkey = ?`,
   )
     .bind(
@@ -324,6 +346,7 @@ rulesRouter.put("/:id", async (c) => {
       webhookSecret,
       postType,
       nip51ListId,
+      nip46BunkerUri,
       active,
       ruleId,
       userPubkey,

@@ -18,7 +18,13 @@ const BillingHistoryQuerySchema = z.object({
     .optional()
     .transform((val) => (val ? Math.min(parseInt(val, 10), 100) : 20)),
   type: z
-    .enum(["TOPUP", "PREMIUM_PURCHASE", "ENDPOINT_CREATION", "WEBHOOK_SHARE"])
+    .enum([
+      "TOPUP",
+      "PREMIUM_PURCHASE",
+      "ENDPOINT_CREATION",
+      "WEBHOOK_SHARE",
+      "PROMO_CLAIM",
+    ])
     .optional(),
   status: z.enum(["PENDING", "PAID", "FAILED"]).optional().default("PAID"),
 });
@@ -37,6 +43,135 @@ interface RawTransactionRow {
   created_at: string;
   updated_at: string;
 }
+
+// POST /api/v1/billing/claim-promo - Redeem promo code for bonus credits
+billingRouter.post("/claim-promo", async (c) => {
+  const userPubkey = c.get("userPubkey");
+
+  let codeInput: string;
+  try {
+    const body = await c.req.json<{ code?: string }>();
+    if (!body?.code || typeof body.code !== "string") {
+      return c.json({ success: false, error: "Promo code is required" }, 400);
+    }
+    codeInput = body.code.trim().toUpperCase();
+  } catch (_e) {
+    return c.json({ success: false, error: "Invalid JSON payload" }, 400);
+  }
+
+  if (!c.env?.DB) {
+    return c.json({ success: false, error: "Database unavailable" }, 500);
+  }
+
+  // 1. Fetch promo code definition
+  const promo = await c.env.DB.prepare(
+    "SELECT * FROM promo_codes WHERE code = ? AND active = 1",
+  )
+    .bind(codeInput)
+    .first<{
+      code: string;
+      credit_amount: number;
+      max_claims: number;
+      active: number;
+    }>();
+
+  if (!promo) {
+    return c.json(
+      { success: false, error: "Invalid or inactive promo code" },
+      404,
+    );
+  }
+
+  // 2. Check if user already claimed this promo code
+  const existingClaim = await c.env.DB.prepare(
+    "SELECT id FROM user_promo_claims WHERE user_pubkey = ? AND promo_code = ?",
+  )
+    .bind(userPubkey, promo.code)
+    .first<{ id: string }>();
+
+  if (existingClaim) {
+    return c.json(
+      { success: false, error: "You have already claimed this promo code." },
+      400,
+    );
+  }
+
+  // 3. Check total claims limit if max_claims > 0
+  if (promo.max_claims > 0) {
+    const countRow = await c.env.DB.prepare(
+      "SELECT COUNT(*) as count FROM user_promo_claims WHERE promo_code = ?",
+    )
+      .bind(promo.code)
+      .first<{ count: number }>();
+
+    if (countRow && countRow.count >= promo.max_claims) {
+      return c.json(
+        {
+          success: false,
+          error: "This promo code has reached its maximum claim limit",
+        },
+        400,
+      );
+    }
+  }
+
+  // 4. Record claim and update credit balance atomically
+  const claimId = crypto.randomUUID();
+  const txId = crypto.randomUUID();
+  const now = new Date().toISOString();
+
+  try {
+    await c.env.DB.batch([
+      c.env.DB.prepare(
+        `INSERT INTO user_promo_claims (id, user_pubkey, promo_code, credits_awarded, claimed_at)
+         VALUES (?, ?, ?, ?, ?)`,
+      ).bind(claimId, userPubkey, promo.code, promo.credit_amount, now),
+      c.env.DB.prepare(
+        `UPDATE users
+         SET credit_balance = credit_balance + ?, updated_at = ?
+         WHERE pubkey = ?`,
+      ).bind(promo.credit_amount, now, userPubkey),
+      c.env.DB.prepare(
+        `INSERT INTO billing_transactions (id, user_pubkey, type, status, amount_sats, description, reference_id, created_at, updated_at)
+         VALUES (?, ?, 'PROMO_CLAIM', 'PAID', ?, ?, ?, ?, ?)`,
+      ).bind(
+        txId,
+        userPubkey,
+        promo.credit_amount,
+        `Promo Code Claim (${promo.code})`,
+        promo.code,
+        now,
+        now,
+      ),
+    ]);
+  } catch (err: unknown) {
+    const errMsg = err instanceof Error ? err.message : String(err);
+    if (errMsg.includes("UNIQUE constraint failed")) {
+      return c.json(
+        { success: false, error: "You have already claimed this promo code." },
+        400,
+      );
+    }
+    return c.json(
+      { success: false, error: `Failed to claim promo code: ${errMsg}` },
+      500,
+    );
+  }
+
+  // 5. Fetch updated balance
+  const updatedUser = await c.env.DB.prepare(
+    "SELECT credit_balance FROM users WHERE pubkey = ?",
+  )
+    .bind(userPubkey)
+    .first<{ credit_balance: number }>();
+
+  return c.json({
+    success: true,
+    message: `Successfully claimed ${promo.credit_amount.toLocaleString()} free credits!`,
+    creditsAdded: promo.credit_amount,
+    newBalance: updatedUser?.credit_balance ?? 0,
+  });
+});
 
 // GET /api/v1/billing/history - Get user spend & payment transaction history directly from billing_transactions
 billingRouter.get("/history", async (c) => {

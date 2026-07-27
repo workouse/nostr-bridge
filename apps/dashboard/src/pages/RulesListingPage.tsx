@@ -1,6 +1,7 @@
 import React, { useEffect, useState } from "react";
 import { Link } from "react-router-dom";
 import { apiRequest, getFullApiUrl } from "../lib/api";
+import { trackEvent } from "../lib/analytics";
 import type { Rule } from "@nostrbridge/shared";
 import {
   getProviderById,
@@ -56,6 +57,7 @@ export const RulesListingPage: React.FC = () => {
     const url = getFullApiUrl(`/v1/wh/${ruleId}`);
     navigator.clipboard.writeText(url);
     setCopiedId(ruleId);
+    trackEvent("webhook_url_copied", { rule_id: ruleId });
     setTimeout(() => setCopiedId(null), 2000);
   };
 
@@ -79,6 +81,7 @@ export const RulesListingPage: React.FC = () => {
     const cmd = getCurlCommand(rule);
     navigator.clipboard.writeText(cmd);
     setCopiedCurlId(rule.id);
+    trackEvent("curl_command_copied", { rule_id: rule.id });
     setTimeout(() => setCopiedCurlId(null), 2000);
   };
 
@@ -88,6 +91,7 @@ export const RulesListingPage: React.FC = () => {
     try {
       await apiRequest(`/api/v1/rules/${ruleId}`, { method: "DELETE" });
       setRules((prev) => prev.filter((r) => r.id !== ruleId));
+      trackEvent("rule_deleted", { rule_id: ruleId });
     } catch (err) {
       alert(err instanceof Error ? err.message : "Failed to delete rule");
     } finally {
@@ -102,6 +106,7 @@ export const RulesListingPage: React.FC = () => {
         method: "PUT",
         body: JSON.stringify({ active: updatedActive }),
       });
+      trackEvent("rule_toggled", { rule_id: rule.id, active: updatedActive });
       setRules((prev) =>
         prev.map((r) =>
           r.id === rule.id ? { ...r, active: updatedActive } : r,

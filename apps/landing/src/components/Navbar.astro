@@ -1,4 +1,6 @@
 ---
+import ProductHuntBanner from './ProductHuntBanner.astro';
+
 const navLinks = [
   { name: 'Features', href: '/#features' },
   { name: 'NIPs', href: '/#nips' },
@@ -10,8 +12,10 @@ const navLinks = [
 ];
 ---
 
-<header class="sticky top-0 z-50 glass-panel border-b border-brand-border/60">
-  <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 h-16 flex items-center justify-between">
+<div class="sticky top-0 z-50">
+  <ProductHuntBanner />
+  <header class="glass-panel border-b border-brand-border/60">
+    <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 h-16 flex items-center justify-between">
     <!-- Brand Logo -->
     <a href="/" class="flex items-center gap-3 group">
       <div class="w-9 h-9 rounded-xl bg-gradient-to-br from-brand-accent to-purple-800 flex items-center justify-center font-bold text-white shadow-lg shadow-brand-accent/20 group-hover:scale-105 transition-transform">
@@ -62,3 +66,5 @@ const navLinks = [
     </div>
   </div>
 </header>
+</div>
+
