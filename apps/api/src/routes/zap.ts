@@ -16,6 +16,7 @@ import {
 } from "@nostrbridge/nostr";
 import type { AppEnv } from "../types";
 import { getBtcUsdPrice } from "../services/pricingService";
+import { requireAuth } from "../middleware/auth";
 
 export const zapRouter = new Hono<AppEnv>();
 
@@ -87,6 +88,22 @@ zapRouter.get("/.well-known/lnurlp/:pubkey", async (c) => {
     return c.json({ status: "ERROR", reason: "Missing pubkey parameter" }, 400);
   }
 
+  // Validate that this pubkey actually exists in our system before building callback
+  if (c.env?.DB) {
+    const userExists = await c.env.DB.prepare(
+      "SELECT pubkey FROM users WHERE pubkey = ?",
+    )
+      .bind(pubkey)
+      .first<{ pubkey: string }>();
+
+    if (!userExists) {
+      return c.json(
+        { status: "ERROR", reason: "Unknown recipient pubkey" },
+        404,
+      );
+    }
+  }
+
   const url = new URL(c.req.url);
   const host = url.host;
   const protocol = url.protocol;
@@ -113,13 +130,26 @@ zapRouter.get("/.well-known/lnurlp/:pubkey", async (c) => {
 
 // GET /api/v1/zap/callback & /v1/zap/callback - LNURL-pay callback invoice generator
 async function handleZapCallback(c: Context<AppEnv>): Promise<Response> {
-  let userPubkey = c.req.query("pubkey");
+  const requestedPubkey = c.req.query("pubkey");
   const amountStr = c.req.query("amount");
   const tier = c.req.query("tier") as "PREMIUM" | "PAY_GO" | undefined;
 
-  if (!userPubkey) {
-    userPubkey = (await extractPubkeyFromAuthHeader(c)) || undefined;
+  // Resolve the authenticated identity from the Authorization header
+  const authPubkey = await extractPubkeyFromAuthHeader(c);
+
+  // If a pubkey query param is provided, it must match the authenticated caller
+  // to prevent creating invoices on behalf of arbitrary accounts.
+  if (requestedPubkey && authPubkey && requestedPubkey !== authPubkey) {
+    return c.json(
+      {
+        status: "ERROR",
+        reason: "Pubkey parameter does not match authenticated identity",
+      },
+      403,
+    );
   }
+
+  const userPubkey = authPubkey || requestedPubkey;
 
   if (!userPubkey) {
     return c.json(
@@ -211,11 +241,13 @@ async function handleZapCallback(c: Context<AppEnv>): Promise<Response> {
   });
 }
 
-zapRouter.get("/api/v1/zap/callback", handleZapCallback);
-zapRouter.get("/v1/zap/callback", handleZapCallback);
+zapRouter.get("/api/v1/zap/callback", requireAuth, handleZapCallback);
+zapRouter.get("/v1/zap/callback", requireAuth, handleZapCallback);
 
 // GET /api/v1/zap/status & /v1/zap/status - Query invoice status and poll LNURL verify endpoint
+// Requires authentication: users can only query status for their own invoices.
 async function handleZapStatus(c: Context<AppEnv>): Promise<Response> {
+  const authenticatedPubkey = c.get("userPubkey");
   const paymentHash = c.req.query("payment_hash");
   if (!paymentHash) {
     return c.json(
@@ -228,10 +260,11 @@ async function handleZapStatus(c: Context<AppEnv>): Promise<Response> {
     return c.json({ status: "UNKNOWN", settled: false });
   }
 
+  // Scope lookup to the authenticated user's invoices to prevent cross-user data leakage
   const invoice = await c.env.DB.prepare(
-    "SELECT * FROM billing_transactions WHERE payment_hash = ?",
+    "SELECT * FROM billing_transactions WHERE payment_hash = ? AND user_pubkey = ?",
   )
-    .bind(paymentHash)
+    .bind(paymentHash, authenticatedPubkey)
     .first<{
       id: string;
       user_pubkey: string;
@@ -268,9 +301,9 @@ async function handleZapStatus(c: Context<AppEnv>): Promise<Response> {
           const nowIso = new Date().toISOString();
 
           await c.env.DB.prepare(
-            "UPDATE billing_transactions SET status = 'PAID', updated_at = ? WHERE payment_hash = ?",
+            "UPDATE billing_transactions SET status = 'PAID', updated_at = ? WHERE payment_hash = ? AND user_pubkey = ?",
           )
-            .bind(nowIso, paymentHash)
+            .bind(nowIso, paymentHash, authenticatedPubkey)
             .run();
 
           await c.env.DB.prepare(
@@ -302,11 +335,13 @@ async function handleZapStatus(c: Context<AppEnv>): Promise<Response> {
   });
 }
 
-zapRouter.get("/api/v1/zap/status", handleZapStatus);
-zapRouter.get("/v1/zap/status", handleZapStatus);
+zapRouter.get("/api/v1/zap/status", requireAuth, handleZapStatus);
+zapRouter.get("/v1/zap/status", requireAuth, handleZapStatus);
 
 // POST /api/v1/zap/verify & /v1/zap/verify - Verify Kind 9735 Zap Receipt event and credit user account
+// Requires authentication: only the recipient of a zap can verify and claim its credits.
 async function handleZapVerify(c: Context<AppEnv>): Promise<Response> {
+  const authenticatedPubkey = c.get("userPubkey");
   const body = await c.req.json();
   const input = VerifyZapInputSchema.parse(body);
 
@@ -323,7 +358,21 @@ async function handleZapVerify(c: Context<AppEnv>): Promise<Response> {
 
   const recipientPubkey = verifyResult.recipientPubkey!;
 
-  // 2. Fetch or create user record in D1
+  // 2. Enforce that the authenticated caller IS the zap recipient.
+  //    This prevents replay attacks where someone else's zap receipt is submitted
+  //    to credit a different (or the attacker's) account.
+  if (recipientPubkey !== authenticatedPubkey) {
+    return c.json(
+      {
+        success: false,
+        error:
+          "Forbidden: zap receipt recipient does not match authenticated identity",
+      },
+      403,
+    );
+  }
+
+  // 3. Fetch or create user record in D1
   let user = c.env?.DB
     ? await c.env.DB.prepare("SELECT * FROM users WHERE pubkey = ?")
         .bind(recipientPubkey)
@@ -464,5 +513,5 @@ async function handleZapVerify(c: Context<AppEnv>): Promise<Response> {
   });
 }
 
-zapRouter.post("/api/v1/zap/verify", handleZapVerify);
-zapRouter.post("/v1/zap/verify", handleZapVerify);
+zapRouter.post("/api/v1/zap/verify", requireAuth, handleZapVerify);
+zapRouter.post("/v1/zap/verify", requireAuth, handleZapVerify);

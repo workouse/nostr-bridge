@@ -361,8 +361,10 @@ rulesRouter.put("/:id", async (c) => {
     }
   }
 
-  const updatedRule = await c.env.DB.prepare("SELECT * FROM rules WHERE id = ?")
-    .bind(ruleId)
+  const updatedRule = await c.env.DB.prepare(
+    "SELECT * FROM rules WHERE id = ? AND user_pubkey = ?",
+  )
+    .bind(ruleId, userPubkey)
     .first<Record<string, unknown>>();
 
   return c.json({

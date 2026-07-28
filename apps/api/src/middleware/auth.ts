@@ -45,8 +45,13 @@ export const requireAuth: MiddlewareHandler<AppEnv> = async (c, next) => {
   } else if (authHeader.startsWith("Bearer ")) {
     const token = authHeader.substring(7).trim();
     try {
-      const jwtSecret =
-        c.env?.JWT_SECRET || "default_dev_secret_key_nostrbridge_32_bytes";
+      const jwtSecret = c.env?.JWT_SECRET;
+      if (!jwtSecret) {
+        return c.json(
+          { success: false, error: "Server misconfiguration: JWT secret not set" },
+          500,
+        );
+      }
       const secret = new TextEncoder().encode(jwtSecret);
       const { payload } = await jwtVerify(token, secret);
       userPubkey = (payload.sub || payload.pubkey) as string | undefined;

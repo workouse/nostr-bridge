@@ -9,6 +9,7 @@ import { RuleEditorPage } from "./pages/RuleEditorPage";
 import { LogExplorerPage } from "./pages/LogExplorerPage";
 import { BillingPage } from "./pages/BillingPage";
 import { ProfilePage } from "./pages/ProfilePage";
+import { SuperAdminPage } from "./pages/SuperAdminPage";
 
 import { apiRequest } from "./lib/api";
 
@@ -100,6 +101,7 @@ export const App: React.FC = () => {
             <Route path="logs" element={<LogExplorerPage />} />
             <Route path="billing" element={<BillingPage />} />
             <Route path="profile" element={<ProfilePage />} />
+            <Route path="admin" element={<SuperAdminPage />} />
           </Route>
           <Route path="*" element={<Navigate to="/dashboard" replace />} />
         </Routes>

@@ -9,7 +9,15 @@ import {
   User as UserIcon,
 } from "lucide-react";
 
+import { useAuth } from "../../context/AuthContext";
+
 export const Sidebar: React.FC = () => {
+  const { user } = useAuth();
+  
+  const superAdminEnv = import.meta.env.VITE_SUPER_ADMIN_PUBKEYS || "";
+  const superAdmins = superAdminEnv.split(",").map((k: string) => k.trim().toLowerCase()).filter(Boolean);
+  const isSuperAdmin = user && superAdmins.includes(user.pubkey.toLowerCase());
+
   const navItems = [
     { label: "Overview", path: "/dashboard", icon: LayoutDashboard },
     { label: "Webhook Rules", path: "/dashboard/rules", icon: Webhook },
@@ -21,6 +29,14 @@ export const Sidebar: React.FC = () => {
     },
     { label: "User Profile", path: "/dashboard/profile", icon: UserIcon },
   ];
+
+  if (isSuperAdmin) {
+    navItems.push({
+      label: "Super Admin",
+      path: "/dashboard/admin",
+      icon: Zap, // Reusing Zap icon for Admin
+    });
+  }
 
   return (
     <aside className="w-64 bg-[#0F172A]/80 backdrop-blur-md border-r border-gray-800/60 flex flex-col justify-between h-screen sticky top-0 z-30">

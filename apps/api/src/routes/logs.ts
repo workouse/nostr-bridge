@@ -348,3 +348,25 @@ logsRouter.post("/:id/retry", async (c) => {
     delivery_details: updatedDeliveryDetails,
   });
 });
+
+// DELETE /api/v1/logs - Clear all execution logs for authenticated user
+logsRouter.delete("/", async (c) => {
+  const userPubkey = c.get("userPubkey");
+
+  try {
+    const deleteSql = `
+      DELETE FROM webhook_logs 
+      WHERE rule_id IN (SELECT id FROM rules WHERE user_pubkey = ?)
+    `;
+    const result = await c.env.DB.prepare(deleteSql).bind(userPubkey).run();
+
+    return c.json({
+      success: true,
+      message: "Execution logs cleared successfully",
+      deleted_count: result.meta.changes,
+    });
+  } catch (error) {
+    return c.json({ success: false, error: "Failed to clear execution logs" }, 500);
+  }
+});
+

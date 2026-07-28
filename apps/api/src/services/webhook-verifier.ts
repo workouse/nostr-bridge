@@ -8,12 +8,13 @@ import type { WebhookProvider } from "@nostrbridge/shared";
  * Constant-time string equality check to prevent timing attacks.
  */
 export function timingSafeEqual(a: string, b: string): boolean {
-  if (a.length !== b.length) {
-    return false;
-  }
-  let result = 0;
-  for (let i = 0; i < a.length; i++) {
-    result |= a.charCodeAt(i) ^ b.charCodeAt(i);
+  // Always iterate over the full length of the longer string to avoid leaking
+  // length information via a timing side-channel (early return on length mismatch).
+  const maxLen = Math.max(a.length, b.length);
+  let result = a.length ^ b.length; // Non-zero when lengths differ
+  for (let i = 0; i < maxLen; i++) {
+    // Use 0 for out-of-bounds positions so the loop always runs maxLen times
+    result |= (a.charCodeAt(i) || 0) ^ (b.charCodeAt(i) || 0);
   }
   return result === 0;
 }

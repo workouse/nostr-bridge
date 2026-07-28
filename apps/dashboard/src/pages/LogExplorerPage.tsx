@@ -17,6 +17,7 @@ import {
   RefreshCw,
   Bug,
   HelpCircle,
+  Trash2,
 } from "lucide-react";
 
 interface WebhookLogItem {
@@ -78,6 +79,8 @@ export const LogExplorerPage: React.FC = () => {
     text: string;
   } | null>(null);
   const [showRawRelayJson, setShowRawRelayJson] = useState<boolean>(false);
+  const [isClearingLogs, setIsClearingLogs] = useState<boolean>(false);
+  const [showClearConfirm, setShowClearConfirm] = useState<boolean>(false);
 
   const getExecutionErrorDetail = (
     details: unknown,
@@ -254,6 +257,24 @@ export const LogExplorerPage: React.FC = () => {
     }
   };
 
+  const handleClearLogs = async (): Promise<void> => {
+    setIsClearingLogs(true);
+    try {
+      const res = await apiRequest<{ success: boolean; message: string; deleted_count: number }>("/api/v1/logs", {
+        method: "DELETE",
+      });
+      if (res.success) {
+        setLogs([]);
+        setPagination((prev) => ({ ...prev, total: 0, totalPages: 1 }));
+      }
+    } catch (_err) {
+      // quiet fail
+    } finally {
+      setIsClearingLogs(false);
+      setShowClearConfirm(false);
+    }
+  };
+
   useEffect(() => {
     fetchLogs(1, statusFilter);
   }, [statusFilter]);
@@ -313,8 +334,42 @@ export const LogExplorerPage: React.FC = () => {
             <option value="FAILED">Failed</option>
             <option value="SKIPPED">Skipped</option>
           </select>
+          <button
+            onClick={() => setShowClearConfirm(true)}
+            className="px-3.5 py-2 bg-rose-500/10 hover:bg-rose-500/20 text-rose-400 border border-rose-500/30 rounded-xl text-xs font-medium transition-colors flex items-center gap-2"
+          >
+            <Trash2 className="w-4 h-4" /> Clear All Logs
+          </button>
         </div>
       </div>
+
+      {/* Clear Confirmation Modal */}
+      {showClearConfirm && (
+        <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/60 backdrop-blur-sm">
+          <div className="bg-[#111827] border border-gray-800 rounded-2xl p-6 max-w-sm w-full mx-4 shadow-2xl animate-in fade-in zoom-in-95 duration-200">
+            <h3 className="text-lg font-bold text-white mb-2">Clear Execution Logs</h3>
+            <p className="text-sm text-gray-400 mb-6">
+              Are you sure you want to permanently delete all your execution logs? This action cannot be undone.
+            </p>
+            <div className="flex justify-end gap-3">
+              <button
+                onClick={() => setShowClearConfirm(false)}
+                className="px-4 py-2 bg-gray-800 hover:bg-gray-700 text-gray-200 rounded-lg text-xs font-medium transition-colors"
+              >
+                Cancel
+              </button>
+              <button
+                onClick={handleClearLogs}
+                disabled={isClearingLogs}
+                className="px-4 py-2 bg-rose-600 hover:bg-rose-500 disabled:opacity-50 text-white rounded-lg text-xs font-medium transition-colors flex items-center gap-2"
+              >
+                {isClearingLogs ? <RefreshCw className="w-3.5 h-3.5 animate-spin" /> : <Trash2 className="w-3.5 h-3.5" />}
+                Delete All
+              </button>
+            </div>
+          </div>
+        </div>
+      )}
 
       {/* Table Card */}
       <div className="bg-[#111827]/70 border border-gray-800 rounded-2xl overflow-hidden shadow-xl">

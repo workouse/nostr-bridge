@@ -16,3 +16,6 @@ NOSTR_RELAY_POOL="wss://relay.damus.io,wss://nos.lol,wss://relay.nostr.band"
 # Optional: Lightning payment / Zap provider API keys (if configured)
 LNBITS_API_KEY=""
 LNURL_PAY_ENDPOINT=""
+
+# Super Admin Pubkeys (Comma-separated hex pubkeys)
+SUPER_ADMIN_PUBKEYS="46f3c7bb33cc3019049b76dc89dbb96e34c247bdda68b6ad8632682793ff8a1a"

@@ -10,6 +10,7 @@ import { webhookRouter } from "./routes/webhook";
 import { zapRouter } from "./routes/zap";
 import { logsRouter } from "./routes/logs";
 import { billingRouter } from "./routes/billing";
+import { adminRouter } from "./routes/admin";
 
 const app = new Hono<AppEnv>();
 
@@ -72,6 +73,7 @@ app.route("/api/v1/auth", authRouter);
 app.route("/api/v1/rules", rulesRouter);
 app.route("/api/v1/logs", logsRouter);
 app.route("/api/v1/billing", billingRouter);
+app.route("/api/v1/admin", adminRouter);
 app.route("/v1/wh", webhookRouter);
 app.route("/api/v1/wh", webhookRouter);
 app.route("/", zapRouter);

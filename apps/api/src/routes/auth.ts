@@ -101,8 +101,13 @@ authRouter.post("/login", async (c) => {
   }
 
   // Issue JWT token (7 days validity)
-  const jwtSecret =
-    c.env?.JWT_SECRET || "default_dev_secret_key_nostrbridge_32_bytes";
+  const jwtSecret = c.env?.JWT_SECRET;
+  if (!jwtSecret) {
+    return c.json(
+      { success: false, error: "Server misconfiguration: JWT secret not set" },
+      500,
+    );
+  }
   const secret = new TextEncoder().encode(jwtSecret);
   const token = await new SignJWT({ pubkey })
     .setProtectedHeader({ alg: "HS256" })

@@ -5,6 +5,7 @@ export interface Env {
   CACHE_KV: KVNamespace;
   ENCRYPTION_KEY: string;
   JWT_SECRET: string;
+  SUPER_ADMIN_PUBKEYS?: string;
 }
 
 export type Variables = {
