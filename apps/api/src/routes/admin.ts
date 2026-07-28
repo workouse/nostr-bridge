@@ -54,3 +54,39 @@ adminRouter.get("/users", async (c) => {
     return c.json({ success: false, error: "Failed to fetch users" }, 500);
   }
 });
+
+adminRouter.get("/users/:pubkey", async (c) => {
+  const pubkey = c.req.param("pubkey");
+  if (!pubkey) {
+    return c.json({ success: false, error: "Missing pubkey" }, 400);
+  }
+
+  try {
+    const userSql = `
+      SELECT 
+        pubkey, 
+        credit_balance, 
+        subscription_tier, 
+        created_at, 
+        subscription_expires_at 
+      FROM users 
+      WHERE pubkey = ?
+    `;
+    const user = await c.env.DB.prepare(userSql).bind(pubkey).first();
+
+    if (!user) {
+      return c.json({ success: false, error: "User not found" }, 404);
+    }
+
+    const rulesCountSql = `SELECT COUNT(*) as count FROM rules WHERE user_pubkey = ?`;
+    const rulesCountRow = await c.env.DB.prepare(rulesCountSql).bind(pubkey).first<{ count: number }>();
+
+    return c.json({
+      success: true,
+      user,
+      ruleCount: rulesCountRow?.count || 0
+    });
+  } catch (error) {
+    return c.json({ success: false, error: "Failed to fetch user details" }, 500);
+  }
+});

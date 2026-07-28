@@ -10,6 +10,7 @@ import { LogExplorerPage } from "./pages/LogExplorerPage";
 import { BillingPage } from "./pages/BillingPage";
 import { ProfilePage } from "./pages/ProfilePage";
 import { SuperAdminPage } from "./pages/SuperAdminPage";
+import { AdminUserProfilePage } from "./pages/AdminUserProfilePage";
 
 import { apiRequest } from "./lib/api";
 
@@ -102,6 +103,7 @@ export const App: React.FC = () => {
             <Route path="billing" element={<BillingPage />} />
             <Route path="profile" element={<ProfilePage />} />
             <Route path="admin" element={<SuperAdminPage />} />
+            <Route path="admin/users/:pubkey" element={<AdminUserProfilePage />} />
           </Route>
           <Route path="*" element={<Navigate to="/dashboard" replace />} />
         </Routes>

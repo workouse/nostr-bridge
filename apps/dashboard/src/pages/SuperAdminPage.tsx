@@ -1,4 +1,5 @@
 import React, { useEffect, useState } from "react";
+import { useNavigate } from "react-router-dom";
 import { apiRequest } from "../lib/api";
 import { Users, CreditCard, Activity, CheckCircle2, ShieldAlert } from "lucide-react";
 import { useAuth } from "../context/AuthContext";
@@ -19,6 +20,7 @@ interface UserRecord {
 
 export const SuperAdminPage: React.FC = () => {
   const { user } = useAuth();
+  const navigate = useNavigate();
   const [stats, setStats] = useState<AdminStats | null>(null);
   const [users, setUsers] = useState<UserRecord[]>([]);
   const [loading, setLoading] = useState(true);
@@ -133,8 +135,12 @@ export const SuperAdminPage: React.FC = () => {
             </thead>
             <tbody className="divide-y divide-gray-800/60">
               {users.map((u) => (
-                <tr key={u.pubkey} className="hover:bg-gray-800/40 transition-colors">
-                  <td className="py-4 px-6 text-gray-300 font-mono text-[11px]">
+                <tr 
+                  key={u.pubkey} 
+                  onClick={() => navigate(`/dashboard/admin/users/${u.pubkey}`)}
+                  className="hover:bg-gray-800/40 transition-colors cursor-pointer"
+                >
+                  <td className="py-4 px-6 text-gray-300 font-mono text-[11px] group-hover:text-purple-400">
                     {u.pubkey.substring(0, 12)}...{u.pubkey.substring(52)}
                   </td>
                   <td className="py-4 px-6">
