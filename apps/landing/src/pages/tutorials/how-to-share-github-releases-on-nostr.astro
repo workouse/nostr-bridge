@@ -1,0 +1,78 @@
+---
+import TutorialLayout from '../../layouts/TutorialLayout.astro';
+---
+
+<TutorialLayout 
+  title="How to Share GitHub Releases on Nostr" 
+  description="Learn how to automatically broadcast your GitHub software updates, tags, and release notes to your Nostr followers using NostrBridge."
+  publishDate="2026-07-28"
+>
+  <p>
+    If you're an open-source developer or maintain a software project, keeping your community updated about new releases is crucial. By sharing your <strong>GitHub Releases</strong> directly to the Nostr network, you can instantly notify your followers about new features, bug fixes, and version tags in a fully decentralized way.
+  </p>
+  <p>
+    In this tutorial, we will walk you through setting up a NostrBridge webhook to automatically listen to your GitHub repository and broadcast formatted notes whenever a release is published.
+  </p>
+
+  <h2>Prerequisites</h2>
+  <ul>
+    <li>A GitHub repository where you have admin access (to configure webhooks).</li>
+    <li>A Nostr account (NIP-07 browser extension like Alby or nos2x, or a NIP-46 Bunker).</li>
+    <li>A <a href="https://app.bridge.workouse.com">NostrBridge</a> account.</li>
+  </ul>
+
+  <h2>Step 1: Create a Rule in NostrBridge</h2>
+  <p>
+    First, we need to generate a unique webhook URL that GitHub can send data to.
+  </p>
+  <ol>
+    <li>Log into the <strong>NostrBridge Client Dashboard</strong>.</li>
+    <li>Click on the <strong>Create New Rule</strong> button.</li>
+    <li>Under <strong>Provider Selection</strong>, choose <code>GitHub (github.com)</code>.</li>
+    <li>Set the <strong>Event Kind</strong> to <code>Kind 1 (Short Text Note)</code>.</li>
+    <li>Choose how you want NostrBridge to sign the events (we recommend a <strong>NIP-46 Bunker with a real account</strong> because Ephemeral bot keys often do not reach followers).</li>
+  </ol>
+
+  <h2>Step 2: Configure the Message Template</h2>
+  <p>
+    NostrBridge uses a powerful Liquid templating engine to format the JSON data sent by GitHub into a readable Nostr note. When setting up your rule, copy and paste the following template into the editor:
+  </p>
+
+  <pre><code>🚀 New Release for &#123;&#123; payload.repository.full_name &#125;&#125;: &#123;&#123; payload.release.tag_name &#125;&#125;
+
+&#123;&#123; payload.release.body | truncate: 150 &#125;&#125;
+
+Check it out here: &#123;&#123; payload.release.html_url &#125;&#125;
+#github #opensource #nostr</code></pre>
+
+  <p>
+    This template dynamically extracts the repository name, the release version, a snippet of the release notes, and the direct link.
+  </p>
+
+  <h2>Step 3: Add the Webhook to your GitHub Repository</h2>
+  <p>
+    Now that NostrBridge is ready to receive events, you must tell GitHub to send them.
+  </p>
+  <ol>
+    <li>Copy your unique <strong>NostrBridge Endpoint URL</strong> from the dashboard (it looks like <code>https://api.bridge.workouse.com/v1/wh/YOUR_RULE_ID</code>).</li>
+    <li>Go to your repository on GitHub.</li>
+    <li>Navigate to <strong>Settings</strong> &gt; <strong>Webhooks</strong> and click <strong>Add webhook</strong>.</li>
+    <li>Paste your NostrBridge Endpoint URL into the <em>Payload URL</em> field.</li>
+    <li>Change the <em>Content type</em> to <code>application/json</code>.</li>
+    <li>In the <em>Secret</em> field, enter the <strong>Webhook Secret</strong> provided in your NostrBridge rule settings (NostrBridge verifies the <code>X-Hub-Signature-256</code> header to ensure the payload is authentic).</li>
+    <li>Under <em>Which events would you like to trigger this webhook?</em>, select <strong>Let me select individual events</strong>.</li>
+    <li>Uncheck <em>Pushes</em> and check <strong>Releases</strong>.</li>
+    <li>Ensure the webhook is set to <em>Active</em> and click <strong>Add webhook</strong>.</li>
+  </ol>
+
+  <h2>Step 4: Publish a Release and Verify!</h2>
+  <p>
+    Everything is connected! To test the integration, create a new Draft Release on GitHub and publish it. 
+  </p>
+  <p>
+    Within milliseconds of publishing, GitHub will send the payload to NostrBridge. NostrBridge will format your message using your Liquid template, sign it with your chosen key, and broadcast it to your preferred relays.
+  </p>
+  <p>
+    Open your favorite Nostr client (like Damus, Primal, or Snort) and look for your new automated post!
+  </p>
+</TutorialLayout>

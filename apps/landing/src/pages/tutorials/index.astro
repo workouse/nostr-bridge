@@ -1,0 +1,71 @@
+---
+import Layout from '../../layouts/Layout.astro';
+
+const tutorials = [
+  {
+    title: 'How to Share GitHub Releases on Nostr',
+    desc: 'Automatically broadcast software updates, tags, and release notes to your Nostr followers.',
+    icon: '🐙',
+    href: '/tutorials/how-to-share-github-releases-on-nostr'
+  },
+  {
+    title: 'How to Share Spotify Listening Activity on Nostr',
+    desc: 'Build your decentralized music identity by scrobbling your current playing Spotify tracks to Nostr.',
+    icon: '🎧',
+    href: '/tutorials/how-to-share-spotify-listening-activity-on-nostr'
+  },
+  {
+    title: 'How to Share Trakt Movie History on Nostr',
+    desc: 'Log your movie and TV show watch history seamlessly to your Nostr feed using Trakt webhooks.',
+    icon: '🍿',
+    href: '/tutorials/how-to-share-trakt-movie-history-on-nostr'
+  }
+];
+---
+
+<Layout 
+  title="Use Case Tutorials - NostrBridge" 
+  description="Discover detailed, step-by-step tutorials on how to connect your favorite apps like GitHub, Spotify, and Trakt to the Nostr network."
+>
+  <div class="py-16 bg-brand-dark min-h-screen relative overflow-hidden">
+    <!-- Background glows -->
+    <div class="absolute top-0 left-1/2 -translate-x-1/2 w-full max-w-3xl h-[500px] bg-brand-accent/5 rounded-[100%] blur-[120px] -z-10"></div>
+    
+    <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
+      
+      <div class="text-center max-w-3xl mx-auto mb-16">
+        <h1 class="text-4xl sm:text-6xl font-extrabold text-white tracking-tight mb-6">
+          Nostr Automation <span class="text-brand-accent">Tutorials</span>
+        </h1>
+        <p class="text-lg text-slate-400">
+          Step-by-step guides for connecting your favorite services and creating a vibrant, automated presence on the Nostr network.
+        </p>
+      </div>
+
+      <div class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-8">
+        {tutorials.map(tutorial => (
+          <a href={tutorial.href} class="group block h-full">
+            <article class="h-full p-8 rounded-3xl bg-brand-card/60 border border-brand-border/60 hover:border-brand-accent/50 hover:bg-brand-card transition-all duration-300 flex flex-col relative overflow-hidden">
+              <div class="text-4xl mb-6 bg-brand-dark inline-flex items-center justify-center w-16 h-16 rounded-2xl border border-brand-border/40 group-hover:scale-110 transition-transform duration-300 shadow-xl shadow-brand-dark/50">
+                {tutorial.icon}
+              </div>
+              
+              <h2 class="text-xl font-bold text-white mb-3 group-hover:text-brand-accent transition-colors">
+                {tutorial.title}
+              </h2>
+              
+              <p class="text-slate-400 text-sm leading-relaxed mb-6 flex-grow">
+                {tutorial.desc}
+              </p>
+              
+              <div class="text-brand-accent font-semibold text-sm flex items-center gap-2 group-hover:gap-3 transition-all">
+                Read Tutorial <span>&rarr;</span>
+              </div>
+            </article>
+          </a>
+        ))}
+      </div>
+
+    </div>
+  </div>
+</Layout>

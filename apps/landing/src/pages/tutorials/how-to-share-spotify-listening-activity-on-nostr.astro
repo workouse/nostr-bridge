@@ -1,0 +1,80 @@
+---
+import TutorialLayout from '../../layouts/TutorialLayout.astro';
+---
+
+<TutorialLayout 
+  title="How to Share Spotify Listening Activity on Nostr" 
+  description="Build your decentralized music identity by automatically scrobbling your currently playing Spotify tracks to Nostr."
+  publishDate="2026-07-28"
+>
+  <p>
+    Music is a deeply social experience. By connecting your Spotify listening activity to Nostr, you can effortlessly share your favorite tracks, albums, and current vibes with your decentralized social graph.
+  </p>
+  <p>
+    In this tutorial, we will use a third-party webhook scrobbler (or IFTTT/Zapier) combined with NostrBridge to format and broadcast a beautifully crafted "Now Playing" note every time you save a new track or complete a song on Spotify.
+  </p>
+
+  <h2>Prerequisites</h2>
+  <ul>
+    <li>A Spotify account.</li>
+    <li>An automation tool account (like IFTTT, Zapier, or a dedicated scrobbling service that supports generic webhooks).</li>
+    <li>A <a href="https://app.bridge.workouse.com">NostrBridge</a> account.</li>
+  </ul>
+
+  <h2>Step 1: Create a Rule in NostrBridge</h2>
+  <p>
+    First, let's configure the destination for your Spotify activity on NostrBridge.
+  </p>
+  <ol>
+    <li>Log into the <strong>NostrBridge Client Dashboard</strong>.</li>
+    <li>Click on <strong>Create New Rule</strong>.</li>
+    <li>Select <code>Spotify</code> (or <code>Custom Webhook</code> if your scrobbler uses an arbitrary schema) from the Providers list.</li>
+    <li>Set the <strong>Event Kind</strong> to <code>Kind 1 (Short Text Note)</code>.</li>
+    <li>Select your preferred signing method.</li>
+  </ol>
+
+  <h2>Step 2: Configure the Message Template</h2>
+  <p>
+    Use Liquid templating to extract track details and make your Nostr note look great. Enter the following in the template editor:
+  </p>
+
+  <pre><code>🎵 Now Playing: "&#123;&#123; payload.track.name &#125;&#125;" by &#123;&#123; payload.track.artists[0].name &#125;&#125;
+💿 Album: &#123;&#123; payload.track.album.name &#125;&#125;
+
+Listen here: &#123;&#123; payload.track.external_urls.spotify &#125;&#125;
+#nowplaying #spotify #music #nostr</code></pre>
+
+  <p>
+    <em>Note: The exact liquid path (e.g., <code>payload.track.name</code>) will depend on the exact payload structure sent by your automation tool. You can use the NostrBridge Execution Logs to inspect incoming payloads and adjust your template accordingly.</em>
+  </p>
+
+  <h2>Step 3: Connect Spotify to your Automation Tool</h2>
+  <p>
+    Because Spotify doesn't offer direct push webhooks for end-users, we use an aggregator like IFTTT.
+  </p>
+  <ol>
+    <li>Copy your unique <strong>NostrBridge Endpoint URL</strong> from your newly created rule.</li>
+    <li>Log into <a href="https://ifttt.com" target="_blank">IFTTT</a> and click <strong>Create</strong>.</li>
+    <li>For the <strong>If This</strong> trigger, search for <code>Spotify</code> and select a trigger like <strong>New saved track</strong> or a scrobble equivalent.</li>
+    <li>For the <strong>Then That</strong> action, search for <code>Webhooks</code> and select <strong>Make a web request</strong>.</li>
+    <li>In the Webhook settings:
+      <ul>
+        <li><strong>URL:</strong> Paste your NostrBridge Endpoint URL.</li>
+        <li><strong>Method:</strong> <code>POST</code></li>
+        <li><strong>Content Type:</strong> <code>application/json</code></li>
+        <li><strong>Body:</strong> Construct a JSON object using IFTTT ingredients, like:<br>
+          <code>&#123; "track": &#123; "name": "&lt;&lt;&lt;&#123;&#123;TrackName&#125;&#125;&gt;&gt;&gt;", "artists": [&#123; "name": "&lt;&lt;&lt;&#123;&#123;ArtistName&#125;&#125;&gt;&gt;&gt;" &#125;], "external_urls": &#123; "spotify": "&lt;&lt;&lt;&#123;&#123;TrackURL&#125;&#125;&gt;&gt;&gt;" &#125; &#125; &#125;</code>
+        </li>
+      </ul>
+    </li>
+    <li>Save and turn on the Applet.</li>
+  </ol>
+
+  <h2>Step 4: Jam Out and Verify</h2>
+  <p>
+    Trigger the event on Spotify (e.g., by liking a track). Within moments, the automation tool will push the JSON payload to NostrBridge, which compiles your template and broadcasts the note!
+  </p>
+  <p>
+    You are now seamlessly sharing your musical journey on the decentralized web.
+  </p>
+</TutorialLayout>

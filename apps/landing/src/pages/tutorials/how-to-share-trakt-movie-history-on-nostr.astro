@@ -1,0 +1,78 @@
+---
+import TutorialLayout from '../../layouts/TutorialLayout.astro';
+---
+
+<TutorialLayout 
+  title="How to Share Trakt Movie History on Nostr" 
+  description="Log your movie and TV show watch history seamlessly to your Nostr feed using Trakt.tv webhooks."
+  publishDate="2026-07-28"
+>
+  <p>
+    Are you a cinephile who uses Trakt to keep a detailed diary of every movie and TV episode you watch? By connecting Trakt to Nostr via NostrBridge, you can automatically share your reviews and watch history with your decentralized followers, sparking conversations about the latest shows.
+  </p>
+  <p>
+    In this tutorial, we will configure NostrBridge to parse Trakt.tv webhook payloads and publish beautifully formatted notes to Nostr.
+  </p>
+
+  <h2>Prerequisites</h2>
+  <ul>
+    <li>A <a href="https://trakt.tv" target="_blank">Trakt.tv</a> account (Trakt VIP is required for native webhooks, or you can use a bridge service).</li>
+    <li>A <a href="https://app.bridge.workouse.com">NostrBridge</a> account.</li>
+  </ul>
+
+  <h2>Step 1: Create a Rule in NostrBridge</h2>
+  <ol>
+    <li>Log into the <strong>NostrBridge Client Dashboard</strong>.</li>
+    <li>Click on <strong>Create New Rule</strong>.</li>
+    <li>Under <strong>Provider Selection</strong>, choose <code>Trakt.tv</code>.</li>
+    <li>Set the <strong>Event Kind</strong> to <code>Kind 1 (Short Text Note)</code>.</li>
+    <li>Choose your preferred signing method.</li>
+  </ol>
+
+  <h2>Step 2: Configure the Message Template</h2>
+  <p>
+    The template determines how your note will look on Nostr. In the template editor, you can write something like this:
+  </p>
+
+  <pre><code>🎬 Just watched: &#123;&#123; payload.movie.title &#125;&#125; (&#123;&#123; payload.movie.year &#125;&#125;)
+
+Tracked via Trakt.tv! 🍿
+#nowwatching #movies #nostr</code></pre>
+
+  <p>
+    If you are also tracking TV Shows, you can use Liquid conditionals to handle both movies and episodes:
+  </p>
+
+  <pre><code>&#123;% if payload.movie %&#125;
+🎬 Just watched the movie: &#123;&#123; payload.movie.title &#125;&#125; (&#123;&#123; payload.movie.year &#125;&#125;)
+&#123;% elsif payload.episode %&#125;
+📺 Watching: &#123;&#123; payload.show.title &#125;&#125; - Season &#123;&#123; payload.episode.season &#125;&#125;, Ep &#123;&#123; payload.episode.number &#125;&#125; (&#123;&#123; payload.episode.title &#125;&#125;)
+&#123;% endif %&#125;
+
+#trakt #nowwatching</code></pre>
+
+  <h2>Step 3: Setup the Trakt Webhook</h2>
+  <p>
+    Now you need to point Trakt.tv to NostrBridge.
+  </p>
+  <ol>
+    <li>Copy your unique <strong>NostrBridge Endpoint URL</strong> from your rule dashboard.</li>
+    <li>Go to your Trakt.tv settings and navigate to the <strong>Webhooks</strong> section (Note: Trakt VIP is required).</li>
+    <li>Click <strong>Add a Webhook</strong>.</li>
+    <li>Paste the NostrBridge Endpoint URL into the URL field.</li>
+    <li>Ensure the format is set to JSON.</li>
+    <li>Select the events you want to trigger the webhook (e.g., <em>Scrobbles</em>, <em>Checkins</em>, <em>Ratings</em>).</li>
+    <li>Save the webhook.</li>
+  </ol>
+  
+  <div class="p-4 rounded-xl bg-brand-card/80 border border-brand-border/60 mt-4">
+    <p class="text-sm m-0 text-slate-300">
+      <strong>Don't have Trakt VIP?</strong> You can achieve similar results using the free RSS feeds provided by Trakt. Set up a NostrBridge <code>Custom Webhook / RSS</code> rule, and use a free service like IFTTT or Zapier to parse your Trakt RSS feed and send HTTP POST requests to your NostrBridge URL.
+    </p>
+  </div>
+
+  <h2>Step 4: Watch and Share!</h2>
+  <p>
+    The next time you finish watching a movie or checking into a show on Trakt, the data is instantly forwarded to NostrBridge, converted to your custom template, and broadcast to the Nostr network.
+  </p>
+</TutorialLayout>
