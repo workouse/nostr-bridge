@@ -13,9 +13,12 @@ import { useAuth } from "../../context/AuthContext";
 
 export const Sidebar: React.FC = () => {
   const { user } = useAuth();
-  
+
   const superAdminEnv = import.meta.env.VITE_SUPER_ADMIN_PUBKEYS || "";
-  const superAdmins = superAdminEnv.split(",").map((k: string) => k.trim().toLowerCase()).filter(Boolean);
+  const superAdmins = superAdminEnv
+    .split(",")
+    .map((k: string) => k.trim().toLowerCase())
+    .filter(Boolean);
   const isSuperAdmin = user && superAdmins.includes(user.pubkey.toLowerCase());
 
   const navItems = [

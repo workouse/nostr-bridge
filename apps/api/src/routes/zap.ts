@@ -241,8 +241,8 @@ async function handleZapCallback(c: Context<AppEnv>): Promise<Response> {
   });
 }
 
-zapRouter.get("/api/v1/zap/callback", requireAuth, handleZapCallback);
-zapRouter.get("/v1/zap/callback", requireAuth, handleZapCallback);
+zapRouter.get("/api/v1/zap/callback", handleZapCallback);
+zapRouter.get("/v1/zap/callback", handleZapCallback);
 
 // GET /api/v1/zap/status & /v1/zap/status - Query invoice status and poll LNURL verify endpoint
 // Requires authentication: users can only query status for their own invoices.

@@ -1,0 +1,73 @@
+---
+import TutorialLayout from '../../layouts/TutorialLayout.astro';
+---
+
+<TutorialLayout 
+  title="How to Share Your Radarr Watchlist on Nostr" 
+  description="Automatically broadcast newly added movies and watchlist updates from Radarr directly to your decentralized Nostr feed."
+  publishDate="2026-07-30"
+>
+  <p>
+    Are you using <strong>Radarr</strong> to track upcoming movie releases and manage your home media collection? By connecting Radarr to Nostr via <strong>NostrBridge</strong>, every time you add a movie to your Radarr watchlist, a beautifully formatted post with the title, release year, overview, and cover poster can automatically broadcast to your Nostr followers!
+  </p>
+  <p>
+    In this tutorial, we will configure a NostrBridge rule to parse Radarr webhook payloads and send real-time movie watchlist updates to Nostr.
+  </p>
+
+  <h2>Prerequisites</h2>
+  <ul>
+    <li>A running instance of <a href="https://radarr.video" target="_blank" rel="noopener noreferrer">Radarr</a> v3 or v4.</li>
+    <li>A <a href="https://app.bridge.workouse.com">NostrBridge</a> account.</li>
+  </ul>
+
+  <h2>Step 1: Create a Radarr Rule in NostrBridge</h2>
+  <ol>
+    <li>Log into your <strong>NostrBridge Dashboard</strong>.</li>
+    <li>Click on <strong>Create New Rule</strong>.</li>
+    <li>Under <strong>Webhook Provider Selection</strong>, select <code>Radarr</code>.</li>
+    <li>Select <code>Kind 1 (Short Text Note)</code> for standard Nostr posts.</li>
+    <li>Configure your signing key (Ephemeral Key, NSEC, or NIP-46 Bunker).</li>
+    <li>Optional: Set a <strong>Webhook Secret Token</strong> for payload authentication.</li>
+  </ol>
+
+  <h2>Step 2: Choose or Customize the Message Template</h2>
+  <p>
+    NostrBridge comes pre-loaded with a <strong>Movie Added to Watchlist</strong> preset. You can use the default or customize the template in Liquid syntax:
+  </p>
+
+  <pre><code>🎬 Added to Movie Watchlist: '&#123;&#123; payload.movie.title &#125;&#125;' (&#123;&#123; payload.movie.year &#125;&#125;)
+
+Synopsis: &#123;&#123; payload.movie.overview &#125;&#125;
+
+#Radarr #Movies #Nostr</code></pre>
+
+  <p>
+    You can also filter by event type so that only newly added movies trigger this rule:
+  </p>
+  <pre><code>eventType == "MovieAdded"</code></pre>
+
+  <h2>Step 3: Configure the Webhook in Radarr</h2>
+  <ol>
+    <li>Copy your unique <strong>NostrBridge Webhook Endpoint URL</strong> from your rule settings (e.g. <code>https://api.bridge.workouse.com/v1/wh/YOUR_RULE_ID</code>).</li>
+    <li>In Radarr, go to <strong>Settings</strong> &rarr; <strong>Connect</strong>.</li>
+    <li>Click the <strong>+ (Add)</strong> button and select <strong>Webhook</strong>.</li>
+    <li>Enter a Name (e.g., <code>NostrBridge Webhook</code>).</li>
+    <li>Select the triggers you want to enable (e.g. <em>On Movie Added</em>, <em>On Download</em>, <em>On Upgrade</em>).</li>
+    <li>Paste your NostrBridge Endpoint URL into the <strong>URL</strong> field.
+      <br/><em>Tip: If you set a secret token in NostrBridge, add <code>?secret=YOUR_SECRET</code> to the end of the URL or set the <code>X-Webhook-Secret</code> header.</em>
+    </li>
+    <li>Set <strong>Method</strong> to <code>POST</code>.</li>
+    <li>Click <strong>Test</strong> to verify connectivity, then click <strong>Save</strong>.</li>
+  </ol>
+
+  <div class="p-4 rounded-xl bg-brand-card/80 border border-brand-border/60 mt-4">
+    <p class="text-sm m-0 text-slate-300">
+      💡 <strong>Pro Tip:</strong> You can create a second rule in NostrBridge with condition <code>eventType == "Download"</code> to broadcast when movies finish downloading and are ready in your media library!
+    </p>
+  </div>
+
+  <h2>Step 4: Add Movies & Enjoy!</h2>
+  <p>
+    The next time you search for a movie and click <strong>Add Movie</strong> in Radarr (or add it via Overseerr / Jellyseerr), Radarr sends a <code>MovieAdded</code> webhook event. NostrBridge receives it instantly, renders your template, and publishes your recommendation live to Nostr!
+  </p>
+</TutorialLayout>

@@ -8,6 +8,9 @@ export const WebhookLogStatusSchema = z.enum([
 ]);
 
 export const ExecutionErrorStageSchema = z.enum([
+  "WEBHOOK_VERIFICATION",
+  "QUOTA_CHECK",
+  "BODY_READ",
   "CONDITION_EVALUATION",
   "TEMPLATE_COMPILATION",
   "EVENT_SIGNING",

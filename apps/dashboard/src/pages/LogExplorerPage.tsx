@@ -41,6 +41,9 @@ interface RelayPublishResult {
 
 interface ExecutionErrorDetail {
   stage:
+    | "WEBHOOK_VERIFICATION"
+    | "QUOTA_CHECK"
+    | "BODY_READ"
     | "CONDITION_EVALUATION"
     | "TEMPLATE_COMPILATION"
     | "EVENT_SIGNING"
@@ -148,6 +151,12 @@ export const LogExplorerPage: React.FC = () => {
 
   const getStageGuidance = (stage?: string): string => {
     switch (stage) {
+      case "WEBHOOK_VERIFICATION":
+        return "Webhook secret verification failed. Verify the secret configured in your rule matches your provider's HTTP request header (X-Webhook-Secret) or URL query parameter (?secret=...).";
+      case "QUOTA_CHECK":
+        return "User quota or credit balance limit was reached. Check your subscription tier and credit balance.";
+      case "BODY_READ":
+        return "Failed to read incoming request body. Ensure caller sends valid POST data.";
       case "EVENT_SIGNING":
         return "Check your rule's signing configuration (NIP-46 remote signer connection, private key, or relay connectivity).";
       case "TEMPLATE_COMPILATION":
@@ -260,7 +269,11 @@ export const LogExplorerPage: React.FC = () => {
   const handleClearLogs = async (): Promise<void> => {
     setIsClearingLogs(true);
     try {
-      const res = await apiRequest<{ success: boolean; message: string; deleted_count: number }>("/api/v1/logs", {
+      const res = await apiRequest<{
+        success: boolean;
+        message: string;
+        deleted_count: number;
+      }>("/api/v1/logs", {
         method: "DELETE",
       });
       if (res.success) {
@@ -347,9 +360,12 @@ export const LogExplorerPage: React.FC = () => {
       {showClearConfirm && (
         <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/60 backdrop-blur-sm">
           <div className="bg-[#111827] border border-gray-800 rounded-2xl p-6 max-w-sm w-full mx-4 shadow-2xl animate-in fade-in zoom-in-95 duration-200">
-            <h3 className="text-lg font-bold text-white mb-2">Clear Execution Logs</h3>
+            <h3 className="text-lg font-bold text-white mb-2">
+              Clear Execution Logs
+            </h3>
             <p className="text-sm text-gray-400 mb-6">
-              Are you sure you want to permanently delete all your execution logs? This action cannot be undone.
+              Are you sure you want to permanently delete all your execution
+              logs? This action cannot be undone.
             </p>
             <div className="flex justify-end gap-3">
               <button
@@ -363,7 +379,11 @@ export const LogExplorerPage: React.FC = () => {
                 disabled={isClearingLogs}
                 className="px-4 py-2 bg-rose-600 hover:bg-rose-500 disabled:opacity-50 text-white rounded-lg text-xs font-medium transition-colors flex items-center gap-2"
               >
-                {isClearingLogs ? <RefreshCw className="w-3.5 h-3.5 animate-spin" /> : <Trash2 className="w-3.5 h-3.5" />}
+                {isClearingLogs ? (
+                  <RefreshCw className="w-3.5 h-3.5 animate-spin" />
+                ) : (
+                  <Trash2 className="w-3.5 h-3.5" />
+                )}
                 Delete All
               </button>
             </div>

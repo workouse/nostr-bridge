@@ -16,7 +16,9 @@ export function getValueByPath(payload: unknown, path: string): unknown {
   let cleanPath = path.trim();
   if (cleanPath.startsWith("$.")) {
     cleanPath = cleanPath.slice(2);
-  } else if (cleanPath === "$") {
+  } else if (cleanPath.startsWith("payload.")) {
+    cleanPath = cleanPath.slice(8);
+  } else if (cleanPath === "$" || cleanPath === "payload") {
     return payload;
   }
 
@@ -85,7 +87,10 @@ export function evaluateCondition(
   const trimmed = conditionStr.trim();
 
   // Regex to match left-hand-side, operator, right-hand-side
-  const operatorMatch = trimmed.match(/^(.+?)\s*(==|!=|>=|<=|>|<)\s*(.+)$/);
+  // Negative lookbehind (?<!\.) prevents method names like .includes from matching word operators
+  const operatorMatch = trimmed.match(
+    /^(.+?)\s*(==|!=|>=|<=|>|<|=|(?<!\.)\bincludes\b|(?<!\.)\bcontains\b|(?<!\.)\bhas\b|(?<!\.)\bin\b)\s*(.+)$/i,
+  );
 
   if (!operatorMatch) {
     // Single expression truthy check: e.g. "active" or "$.enabled"
@@ -94,14 +99,59 @@ export function evaluateCondition(
   }
 
   const [, lhsPath, operator, rhsRaw] = operatorMatch;
-  const leftValue = getValueByPath(payload, lhsPath.trim());
+  let opLower = operator.toLowerCase();
+  let cleanLhs = lhsPath.trim();
+
+  // Normalize method-style syntax like data.segment_ids.includes = "val"
+  const methodMatch = cleanLhs.match(/^(.+?)\.(includes|contains|has)$/i);
+  if (methodMatch) {
+    cleanLhs = methodMatch[1].trim();
+    if (
+      opLower === "==" ||
+      opLower === "=" ||
+      opLower === "includes" ||
+      opLower === "contains" ||
+      opLower === "has"
+    ) {
+      opLower = "includes";
+    }
+  }
+
+  if (opLower === "in") {
+    // Syntax: "val" in data.segment_ids
+    let targetValue = parseLiteralValue(cleanLhs);
+    if (typeof targetValue === "string" && targetValue === cleanLhs) {
+      const resolvedLhs = getValueByPath(payload, cleanLhs);
+      if (resolvedLhs !== undefined) {
+        targetValue = resolvedLhs;
+      }
+    }
+
+    const rhsTrimmed = rhsRaw.trim();
+    const container =
+      getValueByPath(payload, rhsTrimmed) ?? parseLiteralValue(rhsTrimmed);
+    return compareInclusion(container, targetValue);
+  }
+
+  const leftValue = getValueByPath(payload, cleanLhs);
   const rightValue = parseLiteralValue(rhsRaw.trim());
 
-  switch (operator) {
+  switch (opLower) {
     case "==":
+    case "=":
+      if (Array.isArray(leftValue)) {
+        return compareInclusion(leftValue, rightValue);
+      }
       return compareEquality(leftValue, rightValue);
     case "!=":
+      if (Array.isArray(leftValue)) {
+        return !compareInclusion(leftValue, rightValue);
+      }
       return !compareEquality(leftValue, rightValue);
+    case "includes":
+    case "contains":
+    case "has":
+      return compareInclusion(leftValue, rightValue);
     case ">":
       return compareNumeric(leftValue, rightValue, (a, b) => a > b);
     case ">=":
@@ -163,4 +213,26 @@ function compareNumeric(
   }
 
   return comparator(numLeft, numRight);
+}
+
+function compareInclusion(container: unknown, target: unknown): boolean {
+  if (container === null || container === undefined) {
+    return false;
+  }
+
+  if (Array.isArray(container)) {
+    return container.some((item) => compareEquality(item, target));
+  }
+
+  if (typeof container === "string") {
+    return container.includes(String(target));
+  }
+
+  if (typeof container === "object") {
+    return Object.values(container as Record<string, unknown>).some((item) =>
+      compareEquality(item, target),
+    );
+  }
+
+  return false;
 }

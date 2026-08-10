@@ -114,14 +114,30 @@ describe("Zap & LNURL-pay Billing Integration Tests", () => {
       serviceKp.privkey,
     );
 
-    const res = await app.request("http://localhost/api/v1/zap/verify", {
-      method: "POST",
-      headers: { "Content-Type": "application/json" },
-      body: JSON.stringify({
-        zap_receipt_event: signedReceipt,
-        tier: "PREMIUM",
-      }),
-    });
+    const { SignJWT } = await import("jose");
+    const secretKey = new TextEncoder().encode(
+      "dev_jwt_secret_key_change_in_production_32bytes_minimum",
+    );
+    const token = await new SignJWT({ sub: userKp.pubkey })
+      .setProtectedHeader({ alg: "HS256" })
+      .setExpirationTime("1h")
+      .sign(secretKey);
+
+    const res = await app.request(
+      "http://localhost/api/v1/zap/verify",
+      {
+        method: "POST",
+        headers: {
+          "Content-Type": "application/json",
+          Authorization: `Bearer ${token}`,
+        },
+        body: JSON.stringify({
+          zap_receipt_event: signedReceipt,
+          tier: "PREMIUM",
+        }),
+      },
+      { JWT_SECRET: "dev_jwt_secret_key_change_in_production_32bytes_minimum" },
+    );
 
     expect(res.status).toBe(200);
     const data = await res.json<{ success: boolean; message: string }>();
@@ -130,7 +146,26 @@ describe("Zap & LNURL-pay Billing Integration Tests", () => {
   });
 
   it("GET /api/v1/zap/status returns 400 when payment_hash is missing", async () => {
-    const res = await app.request("http://localhost/api/v1/zap/status");
+    const { SignJWT } = await import("jose");
+    const secretKey = new TextEncoder().encode(
+      "dev_jwt_secret_key_change_in_production_32bytes_minimum",
+    );
+    const token = await new SignJWT({
+      sub: "1234567890abcdef1234567890abcdef1234567890abcdef1234567890abcdef",
+    })
+      .setProtectedHeader({ alg: "HS256" })
+      .setExpirationTime("1h")
+      .sign(secretKey);
+
+    const res = await app.request(
+      "http://localhost/api/v1/zap/status",
+      {
+        headers: {
+          Authorization: `Bearer ${token}`,
+        },
+      },
+      { JWT_SECRET: "dev_jwt_secret_key_change_in_production_32bytes_minimum" },
+    );
     expect(res.status).toBe(400);
     const data = await res.json<{ status: string; reason: string }>();
     expect(data.status).toBe("ERROR");

@@ -49,3 +49,4 @@ export * from "./pricing";
 export * from "./providers";
 export * from "./nips";
 export * from "./schemas/billing";
+export * from "./schemas/bot-account";

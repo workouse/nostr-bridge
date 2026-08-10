@@ -48,7 +48,10 @@ export const requireAuth: MiddlewareHandler<AppEnv> = async (c, next) => {
       const jwtSecret = c.env?.JWT_SECRET;
       if (!jwtSecret) {
         return c.json(
-          { success: false, error: "Server misconfiguration: JWT secret not set" },
+          {
+            success: false,
+            error: "Server misconfiguration: JWT secret not set",
+          },
           500,
         );
       }

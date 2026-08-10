@@ -13,6 +13,7 @@ import {
   type SigningType,
   type ActivityPreset,
   type PostType,
+  type BotAccount,
 } from "@nostrbridge/shared";
 import { fetchUserNip51Lists, type Nip51List } from "@nostrbridge/nostr";
 import {
@@ -31,6 +32,8 @@ import {
   Copy,
   Check,
   ListFilter,
+  Bot,
+  Mail,
 } from "lucide-react";
 
 const DEFAULT_RELAYS = [
@@ -52,7 +55,14 @@ export const RuleEditorPage: React.FC = () => {
   const [signingType, setSigningType] = useState<SigningType>("EPHEMERAL");
   const [nsec, setNsec] = useState<string>("");
   const [nip46BunkerUri, setNip46BunkerUri] = useState<string>("");
+  const [botAccountId, setBotAccountId] = useState<string>("");
+  const [userBotAccounts, setUserBotAccounts] = useState<BotAccount[]>([]);
+  const [showCreateBotModal, setShowCreateBotModal] = useState<boolean>(false);
+  const [newBotName, setNewBotName] = useState<string>("");
+  const [creatingBot, setCreatingBot] = useState<boolean>(false);
+
   const [postType, setPostType] = useState<PostType>("NOTE");
+  const [receiverNpub, setReceiverNpub] = useState<string>("");
   const [nip51ListId, setNip51ListId] = useState<string>("");
   const [userNip51Lists, setUserNip51Lists] = useState<Nip51List[]>([]);
   const [loadingLists, setLoadingLists] = useState<boolean>(false);
@@ -96,6 +106,25 @@ export const RuleEditorPage: React.FC = () => {
     }
   }, [signingType, systemNip46Pubkey]);
 
+  // Fetch bot accounts for logged in user
+  const fetchBotAccounts = (): void => {
+    if (user?.pubkey) {
+      apiRequest<{ success: boolean; bot_accounts: BotAccount[] }>(
+        "/api/v1/bot-accounts",
+      )
+        .then((res) => {
+          if (res.success) {
+            setUserBotAccounts(res.bot_accounts || []);
+          }
+        })
+        .catch(() => {});
+    }
+  };
+
+  useEffect(() => {
+    fetchBotAccounts();
+  }, [user?.pubkey]);
+
   // Fetch NIP-51 lists for logged in user
   useEffect(() => {
     if (user?.pubkey) {
@@ -106,6 +135,31 @@ export const RuleEditorPage: React.FC = () => {
         .finally(() => setLoadingLists(false));
     }
   }, [user?.pubkey]);
+
+  const handleCreateBotAccount = async (): Promise<void> => {
+    if (!newBotName.trim()) return;
+    setCreatingBot(true);
+    try {
+      const res = await apiRequest<{ success: boolean; bot_account: BotAccount }>(
+        "/api/v1/bot-accounts",
+        {
+          method: "POST",
+          body: JSON.stringify({ name: newBotName.trim() }),
+        },
+      );
+      if (res.success && res.bot_account) {
+        setUserBotAccounts((prev) => [res.bot_account, ...prev]);
+        setBotAccountId(res.bot_account.id);
+        setSigningType("BOT_ACCOUNT");
+        setNewBotName("");
+        setShowCreateBotModal(false);
+      }
+    } catch (err) {
+      alert(err instanceof Error ? err.message : "Failed to create bot account");
+    } finally {
+      setCreatingBot(false);
+    }
+  };
 
   // Default initial configuration when switching providers
   const applyProviderDefaults = (newProviderId: string): void => {
@@ -134,7 +188,9 @@ export const RuleEditorPage: React.FC = () => {
             setNip46BunkerUri(
               r.nip46_bunker_uri ? String(r.nip46_bunker_uri) : "",
             );
+            setBotAccountId(r.bot_account_id ? String(r.bot_account_id) : "");
             setPostType((r.post_type as PostType) || "NOTE");
+            setReceiverNpub(r.receiver_npub ? String(r.receiver_npub) : "");
             setNip51ListId(r.nip51_list_id ? String(r.nip51_list_id) : "");
             setTemplate(String(r.template || ""));
             setConditionFilter(
@@ -204,7 +260,9 @@ export const RuleEditorPage: React.FC = () => {
     const ruleUrl = getFullApiUrl(`/v1/wh/${id || "RULE_ID"}`);
     let secretHeader = "";
     if (webhookSecret) {
-      secretHeader = ` \\\n  -H "X-Webhook-Secret: ${webhookSecret}"`;
+      const headerName =
+        activeProvider.secretVerification.headerName || "X-Webhook-Secret";
+      secretHeader = ` \\\n  -H "${headerName}: ${webhookSecret}"`;
     }
     let bodyJson = samplePayload;
     try {
@@ -268,6 +326,14 @@ export const RuleEditorPage: React.FC = () => {
       );
       return;
     }
+    if (signingType === "BOT_ACCOUNT" && !botAccountId) {
+      setError("Please select or create a dedicated Bot Account");
+      return;
+    }
+    if (postType === "NIP_17_DM" && !receiverNpub.trim()) {
+      setError("Receiver npub or hex pubkey is required for NIP-17 DM post type");
+      return;
+    }
     if (targetRelays.length === 0) {
       setError("At least one target relay must be selected");
       return;
@@ -283,7 +349,9 @@ export const RuleEditorPage: React.FC = () => {
       signing_type: signingType,
       nsec: nsec || undefined,
       nip46_bunker_uri: nip46BunkerUri || null,
+      bot_account_id: botAccountId || null,
       post_type: postType,
+      receiver_npub: receiverNpub || null,
       nip51_list_id: nip51ListId || null,
       template,
       condition_filter: conditionFilter || null,
@@ -430,6 +498,9 @@ export const RuleEditorPage: React.FC = () => {
                 <option value="EPHEMERAL">
                   Ephemeral (Auto-generated Bot Keypair)
                 </option>
+                <option value="BOT_ACCOUNT">
+                  Dedicated Bot Account (Reusable Nostr Identity)
+                </option>
                 <option value="USER_NSEC">
                   User nsec (Encrypted at rest with AES-256)
                 </option>
@@ -437,6 +508,44 @@ export const RuleEditorPage: React.FC = () => {
               </select>
             </div>
           </div>
+
+          {signingType === "BOT_ACCOUNT" && (
+            <div className="p-4 bg-gray-950 border border-gray-800 rounded-xl space-y-3">
+              <div className="flex items-center justify-between">
+                <label className="block text-xs font-semibold text-gray-300 flex items-center gap-1.5">
+                  <Bot className="w-4 h-4 text-purple-400" />
+                  Select Dedicated Bot Account
+                </label>
+                <button
+                  type="button"
+                  onClick={() => setShowCreateBotModal(true)}
+                  className="px-2.5 py-1 bg-purple-600 hover:bg-purple-500 text-white rounded-lg text-xs font-medium flex items-center gap-1 transition-colors"
+                >
+                  <Plus className="w-3.5 h-3.5" />
+                  Create New Bot Account
+                </button>
+              </div>
+
+              {userBotAccounts.length > 0 ? (
+                <select
+                  value={botAccountId}
+                  onChange={(e) => setBotAccountId(e.target.value)}
+                  className="w-full px-3.5 py-2 bg-gray-900 border border-gray-800 focus:border-purple-500 rounded-xl text-sm text-gray-200 outline-none transition-colors font-mono"
+                >
+                  <option value="">-- Select Bot Account --</option>
+                  {userBotAccounts.map((bot) => (
+                    <option key={bot.id} value={bot.id}>
+                      {bot.name} ({bot.bot_npub.slice(0, 16)}...{bot.bot_npub.slice(-6)})
+                    </option>
+                  ))}
+                </select>
+              ) : (
+                <p className="text-xs text-amber-300/80">
+                  No bot accounts created yet. Click "+ Create New Bot Account" above to generate a reusable Nostr identity for your webhooks.
+                </p>
+              )}
+            </div>
+          )}
 
           {signingType === "USER_NSEC" && (
             <div>
@@ -471,7 +580,8 @@ export const RuleEditorPage: React.FC = () => {
                   className="w-full px-3.5 py-2 bg-gray-900 border border-gray-800 focus:border-purple-500 rounded-xl text-sm text-gray-200 outline-none font-mono transition-colors"
                 />
                 <p className="text-xs text-gray-400 mt-1.5">
-                  Enter your remote signer connection string generated by nak bunker, nsecBunker, Alby Hub, Coracle, or Amber.
+                  Enter your remote signer connection string generated by nak
+                  bunker, nsecBunker, Alby Hub, Coracle, or Amber.
                 </p>
               </div>
 
@@ -482,13 +592,25 @@ export const RuleEditorPage: React.FC = () => {
                     <span>NostrBridge Server Client Authorization</span>
                   </div>
                   <p className="text-xs text-gray-300">
-                    Your remote signer (e.g. <code>nak bunker</code>) must authorize NostrBridge's server client public key:
+                    Your remote signer (e.g. <code>nak bunker</code>) must
+                    authorize NostrBridge's server client public key:
                   </p>
                   <div className="bg-gray-950 p-3 rounded-lg font-mono text-xs text-purple-300 break-all select-all space-y-1">
-                    <div><span className="text-gray-500">Hex:</span> {systemNip46Pubkey}</div>
-                    {systemNip46Npub && <div><span className="text-gray-500">Npub:</span> {systemNip46Npub}</div>}
+                    <div>
+                      <span className="text-gray-500">Hex:</span>{" "}
+                      {systemNip46Pubkey}
+                    </div>
+                    {systemNip46Npub && (
+                      <div>
+                        <span className="text-gray-500">Npub:</span>{" "}
+                        {systemNip46Npub}
+                      </div>
+                    )}
                     <div className="pt-1.5 text-gray-400 font-sans text-[11px] border-t border-gray-800/60">
-                      CLI Command: <code className="text-cyan-300 select-all">nak bunker -k {systemNip46Pubkey} ...</code>
+                      CLI Command:{" "}
+                      <code className="text-cyan-300 select-all">
+                        nak bunker -k {systemNip46Pubkey} ...
+                      </code>
                     </div>
                   </div>
                 </div>
@@ -547,6 +669,26 @@ export const RuleEditorPage: React.FC = () => {
               })}
             </div>
           </div>
+
+          {postType === "NIP_17_DM" && (
+            <div className="pt-4 border-t border-gray-800/80 space-y-2">
+              <label className="block text-xs font-medium text-cyan-300 flex items-center gap-1.5">
+                <Mail className="w-3.5 h-3.5 text-cyan-400" />
+                Receiver npub / Pubkey (Required for NIP-17 Direct Message)
+              </label>
+              <input
+                type="text"
+                value={receiverNpub}
+                onChange={(e) => setReceiverNpub(e.target.value)}
+                placeholder="npub1... or {{body.receiver_npub}} or 64-char hex pubkey"
+                className="w-full px-3.5 py-2 bg-gray-900 border border-gray-800 focus:border-cyan-500 rounded-xl text-sm text-gray-200 font-mono outline-none transition-colors"
+                required
+              />
+              <p className="text-xs text-gray-400">
+                Incoming webhooks will compile message templates into encrypted NIP-17 private direct messages wrapped in NIP-59 gift wrap and deliver them directly to this Nostr inbox.
+              </p>
+            </div>
+          )}
 
           {/* NIP-51 List Discovery & Picker */}
           <div className="pt-4 border-t border-gray-800/80 space-y-3">
@@ -870,6 +1012,59 @@ export const RuleEditorPage: React.FC = () => {
           </button>
         </div>
       </form>
+
+      {/* Create Bot Account Modal */}
+      {showCreateBotModal && (
+        <div className="fixed inset-0 z-50 bg-black/70 backdrop-blur-sm flex items-center justify-center p-4">
+          <div className="bg-[#111827] border border-gray-800 rounded-2xl p-6 max-w-md w-full space-y-4 shadow-2xl">
+            <div className="flex items-center justify-between">
+              <h3 className="text-base font-bold text-white flex items-center gap-2">
+                <Bot className="w-5 h-5 text-purple-400" />
+                Create Dedicated Bot Account
+              </h3>
+              <button
+                type="button"
+                onClick={() => setShowCreateBotModal(false)}
+                className="text-gray-400 hover:text-white p-1"
+              >
+                <X className="w-4 h-4" />
+              </button>
+            </div>
+            <p className="text-xs text-gray-300">
+              Generates a dedicated, reusable Nostr keypair for your webhook runners. You can assign this same bot identity across multiple rules simultaneously.
+            </p>
+            <div>
+              <label className="block text-xs font-medium text-gray-300 mb-1.5">
+                Bot Account Name / Label
+              </label>
+              <input
+                type="text"
+                value={newBotName}
+                onChange={(e) => setNewBotName(e.target.value)}
+                placeholder="e.g. GitHub Deploy Bot"
+                className="w-full px-3.5 py-2 bg-gray-900 border border-gray-800 focus:border-purple-500 rounded-xl text-sm text-gray-200 outline-none"
+              />
+            </div>
+            <div className="flex items-center justify-end gap-3 pt-2">
+              <button
+                type="button"
+                onClick={() => setShowCreateBotModal(false)}
+                className="px-4 py-2 bg-gray-800 hover:bg-gray-700 text-gray-300 text-xs font-medium rounded-xl transition-colors"
+              >
+                Cancel
+              </button>
+              <button
+                type="button"
+                onClick={handleCreateBotAccount}
+                disabled={creatingBot || !newBotName.trim()}
+                className="px-4 py-2 bg-purple-600 hover:bg-purple-500 text-white text-xs font-medium rounded-xl shadow-lg shadow-purple-600/20 transition-colors disabled:opacity-50"
+              >
+                {creatingBot ? "Generating Keypair..." : "Generate Bot Account"}
+              </button>
+            </div>
+          </div>
+        </div>
+      )}
     </div>
   );
 };

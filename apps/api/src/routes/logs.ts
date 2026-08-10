@@ -366,7 +366,9 @@ logsRouter.delete("/", async (c) => {
       deleted_count: result.meta.changes,
     });
   } catch (error) {
-    return c.json({ success: false, error: "Failed to clear execution logs" }, 500);
+    return c.json(
+      { success: false, error: "Failed to clear execution logs" },
+      500,
+    );
   }
 });
-

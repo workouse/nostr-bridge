@@ -22,6 +22,7 @@ import {
   Terminal,
   ChevronDown,
   ChevronUp,
+  Bot,
 } from "lucide-react";
 
 export const RulesListingPage: React.FC = () => {
@@ -123,6 +124,12 @@ export const RulesListingPage: React.FC = () => {
         return (
           <span className="inline-flex items-center gap-1 px-2.5 py-1 rounded bg-indigo-500/10 text-indigo-300 border border-indigo-500/20 text-xs">
             <Radio className="w-3 h-3" /> Ephemeral Bot Key
+          </span>
+        );
+      case "BOT_ACCOUNT":
+        return (
+          <span className="inline-flex items-center gap-1 px-2.5 py-1 rounded bg-purple-500/10 text-purple-300 border border-purple-500/20 text-xs">
+            <Bot className="w-3 h-3 text-purple-400" /> Dedicated Bot Account
           </span>
         );
       case "USER_NSEC":

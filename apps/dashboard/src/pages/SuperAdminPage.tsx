@@ -1,7 +1,13 @@
 import React, { useEffect, useState } from "react";
 import { useNavigate } from "react-router-dom";
 import { apiRequest } from "../lib/api";
-import { Users, CreditCard, Activity, CheckCircle2, ShieldAlert } from "lucide-react";
+import {
+  Users,
+  CreditCard,
+  Activity,
+  CheckCircle2,
+  ShieldAlert,
+} from "lucide-react";
 import { useAuth } from "../context/AuthContext";
 
 interface AdminStats {
@@ -27,7 +33,10 @@ export const SuperAdminPage: React.FC = () => {
   const [error, setError] = useState<string | null>(null);
 
   const superAdminEnv = import.meta.env.VITE_SUPER_ADMIN_PUBKEYS || "";
-  const superAdmins = superAdminEnv.split(",").map((k: string) => k.trim().toLowerCase()).filter(Boolean);
+  const superAdmins = superAdminEnv
+    .split(",")
+    .map((k: string) => k.trim().toLowerCase())
+    .filter(Boolean);
   const isSuperAdmin = user && superAdmins.includes(user.pubkey.toLowerCase());
 
   useEffect(() => {
@@ -37,14 +46,20 @@ export const SuperAdminPage: React.FC = () => {
       try {
         setLoading(true);
         const [statsRes, usersRes] = await Promise.all([
-          apiRequest<{ success: boolean; stats: AdminStats }>("/api/v1/admin/stats"),
-          apiRequest<{ success: boolean; users: UserRecord[] }>("/api/v1/admin/users"),
+          apiRequest<{ success: boolean; stats: AdminStats }>(
+            "/api/v1/admin/stats",
+          ),
+          apiRequest<{ success: boolean; users: UserRecord[] }>(
+            "/api/v1/admin/users",
+          ),
         ]);
 
         if (statsRes.success) setStats(statsRes.stats);
         if (usersRes.success) setUsers(usersRes.users);
       } catch (err) {
-        setError(err instanceof Error ? err.message : "Failed to load admin data");
+        setError(
+          err instanceof Error ? err.message : "Failed to load admin data",
+        );
       } finally {
         setLoading(false);
       }
@@ -99,7 +114,9 @@ export const SuperAdminPage: React.FC = () => {
             <CreditCard className="w-6 h-6 text-emerald-400" />
           </div>
           <div>
-            <div className="text-gray-400 text-sm font-medium">Paid Subscriptions</div>
+            <div className="text-gray-400 text-sm font-medium">
+              Paid Subscriptions
+            </div>
             <div className="text-2xl font-bold text-white font-mono">
               {stats?.paid_users || 0}
             </div>
@@ -111,7 +128,9 @@ export const SuperAdminPage: React.FC = () => {
             <Activity className="w-6 h-6 text-blue-400" />
           </div>
           <div>
-            <div className="text-gray-400 text-sm font-medium">Active Users (With Rules)</div>
+            <div className="text-gray-400 text-sm font-medium">
+              Active Users (With Rules)
+            </div>
             <div className="text-2xl font-bold text-white font-mono">
               {stats?.active_users || 0}
             </div>
@@ -135,8 +154,8 @@ export const SuperAdminPage: React.FC = () => {
             </thead>
             <tbody className="divide-y divide-gray-800/60">
               {users.map((u) => (
-                <tr 
-                  key={u.pubkey} 
+                <tr
+                  key={u.pubkey}
                   onClick={() => navigate(`/dashboard/admin/users/${u.pubkey}`)}
                   className="hover:bg-gray-800/40 transition-colors cursor-pointer"
                 >
@@ -146,7 +165,8 @@ export const SuperAdminPage: React.FC = () => {
                   <td className="py-4 px-6">
                     {u.subscription_tier !== "FREE" ? (
                       <span className="inline-flex items-center gap-1 text-emerald-400 text-[10px] bg-emerald-500/10 px-2 py-0.5 rounded border border-emerald-500/20 font-bold uppercase tracking-wider">
-                        <CheckCircle2 className="w-3 h-3" /> {u.subscription_tier}
+                        <CheckCircle2 className="w-3 h-3" />{" "}
+                        {u.subscription_tier}
                       </span>
                     ) : (
                       <span className="text-gray-500 font-mono text-[10px] uppercase font-bold tracking-wider">

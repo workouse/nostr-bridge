@@ -10,7 +10,8 @@ export type VerificationType =
   | "BEARER_TOKEN"
   | "QUERY_TOKEN"
   | "STRIPE_SIGNATURE"
-  | "TWITCH_EVENTSUB";
+  | "TWITCH_EVENTSUB"
+  | "SVIX_SIGNATURE";
 
 export interface ProviderVariable {
   name: string;
@@ -567,9 +568,9 @@ export const WEBHOOK_PROVIDERS: Record<string, WebhookProvider> = {
       "Media download and import notifications from Sonarr, Radarr, and Lidarr.",
     secretVerification: {
       type: "HEADER_TOKEN",
-      headerName: "X-Api-Key",
+      headerName: "X-Webhook-Secret",
       instructions:
-        "Match API Key or secret token configured in your Servarr notification settings.",
+        "Match secret token passed in 'X-Webhook-Secret' header or '?secret=' URL query parameter.",
     },
     variables: [
       {
@@ -634,6 +635,247 @@ export const WEBHOOK_PROVIDERS: Record<string, WebhookProvider> = {
           eventType: "Download",
           movie: { title: "Dune: Part Two", year: 2024 },
           release: { quality: "Bluray-2160p" },
+        },
+      },
+    ],
+  },
+  radarr: {
+    id: "radarr",
+    displayName: "Radarr",
+    category: "Media & Entertainment",
+    iconName: "Film",
+    description:
+      "Movie management, watchlist, and download webhook notifications from Radarr.",
+    secretVerification: {
+      type: "HEADER_TOKEN",
+      headerName: "X-Webhook-Secret",
+      instructions:
+        "Match secret token passed in 'X-Webhook-Secret' header or '?secret=' URL query parameter.",
+    },
+    variables: [
+      {
+        name: "Event Type",
+        path: "eventType",
+        description:
+          "Radarr event type (MovieAdded, Grab, Download, Rename, MovieDelete)",
+        example: "MovieAdded",
+      },
+      {
+        name: "Movie Title",
+        path: "movie.title",
+        description: "Title of the movie",
+        example: "Spider-Man: Brand New Day",
+      },
+      {
+        name: "Movie Year",
+        path: "movie.year",
+        description: "Release year of the movie",
+        example: "2026",
+      },
+      {
+        name: "Release Date",
+        path: "movie.releaseDate",
+        description: "Movie release date",
+        example: "2026-10-26",
+      },
+      {
+        name: "Overview",
+        path: "movie.overview",
+        description: "Movie plot synopsis / overview",
+        example: "Fighting crime full-time as Spider-Man...",
+      },
+      {
+        name: "Add Method",
+        path: "addMethod",
+        description: "Method used to add movie",
+        example: "manual",
+      },
+      {
+        name: "Instance Name",
+        path: "instanceName",
+        description: "Name of Radarr instance",
+        example: "Radarr",
+      },
+      {
+        name: "TMDB ID",
+        path: "movie.tmdbId",
+        description: "The Movie Database ID",
+        example: "969681",
+      },
+      {
+        name: "IMDb ID",
+        path: "movie.imdbId",
+        description: "Internet Movie Database ID",
+        example: "tt22084616",
+      },
+      {
+        name: "Folder Path",
+        path: "movie.folderPath",
+        description: "Folder path on disk",
+        example: "/data/media/movies/Spider-Man - Brand New Day (2026)",
+      },
+      {
+        name: "Poster Image URL",
+        path: "movie.images[0].remoteUrl",
+        description: "Remote poster image URL",
+        example:
+          "https://image.tmdb.org/t/p/original/iPOn6DinuVyLY17YM9mKuPofV08.jpg",
+      },
+    ],
+    presets: [
+      {
+        id: "radarr_movie_added",
+        name: "Movie Added to Watchlist",
+        description:
+          "Post a note when a new movie is added to your Radarr watchlist.",
+        template:
+          "🎬 Added to Movie Watchlist: '{{movie.title}}' ({{movie.year}})\n\nSynopsis: {{movie.overview}}\n\n#Radarr #Movies #Nostr",
+        conditionFilter: 'eventType == "MovieAdded"',
+        samplePayload: {
+          movie: {
+            id: 19,
+            title: "Spider-Man: Brand New Day",
+            year: 2026,
+            releaseDate: "2026-10-26",
+            folderPath: "/data/media/movies/Spider-Man - Brand New Day (2026)",
+            tmdbId: 969681,
+            imdbId: "tt22084616",
+            overview:
+              "Fighting crime full-time as Spider-Man in a world that doesn't remember him—and the pressure of seeing his old friends move on without him—sparks a change in Peter Parker he may not have the power to control. But that transformation might also be the only thing that can stop a shocking new threat to the city and those he loves - a powerful villain no one can even see.",
+            genres: ["Science Fiction", "Action", "Adventure"],
+            images: [
+              {
+                coverType: "poster",
+                url: "/MediaCover/19/poster.jpg",
+                remoteUrl:
+                  "https://image.tmdb.org/t/p/original/iPOn6DinuVyLY17YM9mKuPofV08.jpg",
+              },
+              {
+                coverType: "fanart",
+                url: "/MediaCover/19/fanart.jpg",
+                remoteUrl:
+                  "https://image.tmdb.org/t/p/original/vjMvFSmGUxEtqVdaZgvFee9XkZl.jpg",
+              },
+            ],
+            tags: [],
+            originalLanguage: {
+              id: 1,
+              name: "English",
+            },
+          },
+          addMethod: "manual",
+          eventType: "MovieAdded",
+          instanceName: "Radarr",
+          applicationUrl: "",
+        },
+      },
+      {
+        id: "radarr_download",
+        name: "Movie Downloaded & Imported",
+        description:
+          "Announce when a movie finishes importing to your library.",
+        template:
+          "🍿 Movie Downloaded: '{{movie.title}}' ({{movie.year}}) is ready in your library!",
+        conditionFilter: 'eventType == "Download"',
+        samplePayload: {
+          eventType: "Download",
+          movie: { title: "Spider-Man: Brand New Day", year: 2026 },
+          instanceName: "Radarr",
+        },
+      },
+    ],
+  },
+  sonarr: {
+    id: "sonarr",
+    displayName: "Sonarr",
+    category: "Media & Entertainment",
+    iconName: "Tv",
+    description:
+      "TV series tracking and episode download webhook notifications from Sonarr.",
+    secretVerification: {
+      type: "HEADER_TOKEN",
+      headerName: "X-Webhook-Secret",
+      instructions:
+        "Match secret token passed in 'X-Webhook-Secret' header or '?secret=' URL query parameter.",
+    },
+    variables: [
+      {
+        name: "Event Type",
+        path: "eventType",
+        description:
+          "Sonarr event type (Grab, Download, Rename, SeriesAdd, EpisodeFileDelete)",
+        example: "Download",
+      },
+      {
+        name: "Series Title",
+        path: "series.title",
+        description: "Title of the TV series",
+        example: "Shogun",
+      },
+      {
+        name: "Episode Title",
+        path: "episodes[0].title",
+        description: "Title of the episode",
+        example: "Anjin",
+      },
+      {
+        name: "Season Number",
+        path: "episodes[0].seasonNumber",
+        description: "Season number",
+        example: "1",
+      },
+      {
+        name: "Episode Number",
+        path: "episodes[0].episodeNumber",
+        description: "Episode number",
+        example: "1",
+      },
+      {
+        name: "Quality",
+        path: "release.quality",
+        description: "Episode video quality",
+        example: "Bluray-1080p",
+      },
+      {
+        name: "Instance Name",
+        path: "instanceName",
+        description: "Name of Sonarr instance",
+        example: "Sonarr",
+      },
+    ],
+    presets: [
+      {
+        id: "sonarr_episode_download",
+        name: "TV Episode Downloaded",
+        description: "Announce newly downloaded TV show episodes to your feed.",
+        template:
+          "📺 TV Episode Downloaded: '{{series.title}}' S{{episodes[0].seasonNumber}}E{{episodes[0].episodeNumber}} - {{episodes[0].title}} ({{release.quality}})!",
+        conditionFilter: 'eventType == "Download"',
+        samplePayload: {
+          eventType: "Download",
+          series: { title: "Shogun" },
+          episodes: [
+            {
+              seasonNumber: 1,
+              episodeNumber: 1,
+              title: "Anjin",
+            },
+          ],
+          release: { quality: "Bluray-1080p" },
+          instanceName: "Sonarr",
+        },
+      },
+      {
+        id: "sonarr_series_add",
+        name: "Series Added to Sonarr",
+        description: "Share when a new TV series is added to your watch queue.",
+        template:
+          "📺 New Series Tracked: '{{series.title}}' added to {{instanceName}}!",
+        conditionFilter: 'eventType == "SeriesAdd"',
+        samplePayload: {
+          eventType: "SeriesAdd",
+          series: { title: "Shogun" },
+          instanceName: "Sonarr",
         },
       },
     ],
@@ -1198,6 +1440,93 @@ export const WEBHOOK_PROVIDERS: Record<string, WebhookProvider> = {
               service: { summary: "US-East Nostr Relay" },
               assignees: [{ summary: "Alice Ops" }],
             },
+          },
+        },
+      },
+    ],
+  },
+  resend: {
+    id: "resend",
+    displayName: "Resend",
+    category: "Communication",
+    iconName: "Mail",
+    description:
+      "Transactional email webhooks (email.sent, email.delivered, email.bounced, etc.).",
+    secretVerification: {
+      type: "HEADER_TOKEN",
+      headerName: "X-Webhook-Secret",
+      queryParam: "secret",
+      instructions:
+        "Enter your Resend webhook secret. Can be verified via Svix signature or secret token in URL (?secret=whsec_...).",
+    },
+    variables: [
+      {
+        name: "Event Type",
+        path: "type",
+        description: "Event type (e.g. email.delivered, email.bounced)",
+        example: "email.delivered",
+      },
+      {
+        name: "Sender Address",
+        path: "data.from",
+        description: "Email sender address",
+        example: "notifications@example.com",
+      },
+      {
+        name: "Recipient Address",
+        path: "data.to[0]",
+        description: "Primary recipient email",
+        example: "user@example.com",
+      },
+      {
+        name: "Email Subject",
+        path: "data.subject",
+        description: "Email subject line",
+        example: "Welcome to our platform!",
+      },
+      {
+        name: "Email ID",
+        path: "data.email_id",
+        description: "Unique Resend email ID",
+        example: "49a3999c-0ce1-4e6e-ab4f-80860882e3f5",
+      },
+    ],
+    presets: [
+      {
+        id: "resend_email_delivered",
+        name: "Email Delivered Notification",
+        description: "Announce when an email delivery succeeds.",
+        template:
+          '📧 Email Delivered: "{{data.subject}}" to {{data.to[0]}} (ID: {{data.email_id}})',
+        conditionFilter: 'type == "email.delivered"',
+        samplePayload: {
+          type: "email.delivered",
+          created_at: "2026-08-04T00:00:00.000Z",
+          data: {
+            created_at: "2026-08-04T00:00:00.000Z",
+            email_id: "49a3999c-0ce1-4e6e-ab4f-80860882e3f5",
+            from: "notifications@example.com",
+            to: ["user@example.com"],
+            subject: "Welcome to our platform!",
+          },
+        },
+      },
+      {
+        id: "resend_email_bounced",
+        name: "Email Bounced Alert",
+        description: "Alert when an email delivery bounces.",
+        template:
+          '⚠️ Email Bounced: "{{data.subject}}" to {{data.to[0]}} (ID: {{data.email_id}})',
+        conditionFilter: 'type == "email.bounced"',
+        samplePayload: {
+          type: "email.bounced",
+          created_at: "2026-08-04T00:00:00.000Z",
+          data: {
+            created_at: "2026-08-04T00:00:00.000Z",
+            email_id: "49a3999c-0ce1-4e6e-ab4f-80860882e3f5",
+            from: "notifications@example.com",
+            to: ["user@example.com"],
+            subject: "Welcome to our platform!",
           },
         },
       },

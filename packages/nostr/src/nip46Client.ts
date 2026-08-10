@@ -349,4 +349,3 @@ export async function requestNip46Signature(
     }
   });
 }
-

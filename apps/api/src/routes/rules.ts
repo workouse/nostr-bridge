@@ -1,6 +1,10 @@
 import { Hono } from "hono";
 import { z } from "zod";
-import { encryptNsec, generateEphemeralKeypair, nip19 } from "@nostrbridge/nostr";
+import {
+  encryptNsec,
+  generateEphemeralKeypair,
+  nip19,
+} from "@nostrbridge/nostr";
 import {
   SigningTypeSchema,
   PostTypeSchema,
@@ -42,6 +46,8 @@ const CreateRuleInputSchema = z.object({
   post_type: PostTypeSchema.optional().default("NOTE"),
   nip51_list_id: z.string().nullable().optional(),
   nip46_bunker_uri: z.string().nullable().optional(),
+  bot_account_id: z.string().nullable().optional(),
+  receiver_npub: z.string().nullable().optional(),
   active: z.boolean().default(true),
 });
 
@@ -178,6 +184,29 @@ rulesRouter.post("/", async (c) => {
     }
     const encResult = await encryptNsec(input.nsec, c.env.ENCRYPTION_KEY);
     encryptedNsec = JSON.stringify(encResult);
+  } else if (input.signing_type === "BOT_ACCOUNT") {
+    if (!input.bot_account_id) {
+      return c.json(
+        {
+          success: false,
+          error: "bot_account_id is required when signing_type is BOT_ACCOUNT",
+        },
+        400,
+      );
+    }
+    const botAcc = await c.env.DB.prepare(
+      "SELECT bot_pubkey FROM bot_accounts WHERE id = ? AND user_pubkey = ?",
+    )
+      .bind(input.bot_account_id, userPubkey)
+      .first<{ bot_pubkey: string }>();
+
+    if (!botAcc) {
+      return c.json(
+        { success: false, error: "Selected bot account not found" },
+        404,
+      );
+    }
+    botPubkey = botAcc.bot_pubkey;
   }
 
   const ruleId = crypto.randomUUID();
@@ -187,8 +216,8 @@ rulesRouter.post("/", async (c) => {
 
   // Save rule in database
   await c.env.DB.prepare(
-    `INSERT INTO rules (id, user_pubkey, name, signing_type, encrypted_nsec, bot_pubkey, bot_privkey, template, condition_filter, target_relays, provider, webhook_secret, post_type, nip51_list_id, nip46_bunker_uri, active, created_at)
-     VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`,
+    `INSERT INTO rules (id, user_pubkey, name, signing_type, encrypted_nsec, bot_pubkey, bot_privkey, bot_account_id, receiver_npub, template, condition_filter, target_relays, provider, webhook_secret, post_type, nip51_list_id, nip46_bunker_uri, active, created_at)
+     VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`,
   )
     .bind(
       ruleId,
@@ -198,6 +227,8 @@ rulesRouter.post("/", async (c) => {
       encryptedNsec,
       botPubkey,
       botPrivkey,
+      input.bot_account_id ?? null,
+      input.receiver_npub ?? null,
       input.template,
       input.condition_filter ?? null,
       targetRelaysJson,
@@ -328,11 +359,19 @@ rulesRouter.put("/:id", async (c) => {
     input.nip46_bunker_uri !== undefined
       ? input.nip46_bunker_uri
       : existingRule.nip46_bunker_uri;
+  const botAccountId =
+    input.bot_account_id !== undefined
+      ? input.bot_account_id
+      : existingRule.bot_account_id;
+  const receiverNpub =
+    input.receiver_npub !== undefined
+      ? input.receiver_npub
+      : existingRule.receiver_npub;
   const active =
     input.active !== undefined ? (input.active ? 1 : 0) : existingRule.active;
 
   await c.env.DB.prepare(
-    `UPDATE rules SET name = ?, signing_type = ?, encrypted_nsec = ?, template = ?, condition_filter = ?, target_relays = ?, provider = ?, webhook_secret = ?, post_type = ?, nip51_list_id = ?, nip46_bunker_uri = ?, active = ?
+    `UPDATE rules SET name = ?, signing_type = ?, encrypted_nsec = ?, template = ?, condition_filter = ?, target_relays = ?, provider = ?, webhook_secret = ?, post_type = ?, nip51_list_id = ?, nip46_bunker_uri = ?, bot_account_id = ?, receiver_npub = ?, active = ?
      WHERE id = ? AND user_pubkey = ?`,
   )
     .bind(
@@ -347,6 +386,8 @@ rulesRouter.put("/:id", async (c) => {
       postType,
       nip51ListId,
       nip46BunkerUri,
+      botAccountId,
+      receiverNpub,
       active,
       ruleId,
       userPubkey,

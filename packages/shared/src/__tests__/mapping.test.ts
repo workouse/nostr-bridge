@@ -32,8 +32,11 @@ describe("Payload Mapping Engine", () => {
       );
     });
 
-    it("supports $. prefix", () => {
+    it("supports $. and payload. prefixes", () => {
       expect(getValueByPath(samplePayload, "$.repository.name")).toBe(
+        "nostrbridge",
+      );
+      expect(getValueByPath(samplePayload, "payload.repository.name")).toBe(
         "nostrbridge",
       );
     });
@@ -91,6 +94,71 @@ describe("Payload Mapping Engine", () => {
       expect(
         evaluateCondition("repository.private == false", samplePayload),
       ).toBe(true);
+    });
+
+    it("evaluates array inclusion and contains operators", () => {
+      const contactPayload = {
+        created_at: "2026-08-04T08:16:59.982Z",
+        data: {
+          audience_id: "71182c6f-fe56-4581-94c1-6d2733d6e4f5",
+          created_at: "2026-08-04T08:16:59.966Z",
+          email: "fadimnnur@gmail.com",
+          id: "af755a87-3ce2-4e1c-88d2-bdb6729654a1",
+          segment_ids: ["71182c6f-fe56-4581-94c1-6d2733d6e4f5"],
+          unsubscribed: false,
+          updated_at: "2026-08-04T08:16:59.970Z",
+        },
+        type: "contact.created",
+      };
+
+      // includes / contains / has
+      expect(
+        evaluateCondition(
+          'data.segment_ids includes "71182c6f-fe56-4581-94c1-6d2733d6e4f5"',
+          contactPayload,
+        ),
+      ).toBe(true);
+      expect(
+        evaluateCondition(
+          'data.segment_ids contains "71182c6f-fe56-4581-94c1-6d2733d6e4f5"',
+          contactPayload,
+        ),
+      ).toBe(true);
+      expect(
+        evaluateCondition(
+          'data.segment_ids.includes = "71182c6f-fe56-4581-94c1-6d2733d6e4f5"',
+          contactPayload,
+        ),
+      ).toBe(true);
+
+      // in operator
+      expect(
+        evaluateCondition(
+          '"71182c6f-fe56-4581-94c1-6d2733d6e4f5" in data.segment_ids',
+          contactPayload,
+        ),
+      ).toBe(true);
+
+      // Equality check on array
+      expect(
+        evaluateCondition(
+          'data.segment_ids == "71182c6f-fe56-4581-94c1-6d2733d6e4f5"',
+          contactPayload,
+        ),
+      ).toBe(true);
+
+      // Substring search on string field
+      expect(
+        evaluateCondition('data.email includes "gmail.com"', contactPayload),
+      ).toBe(true);
+
+      // Non-matching element
+      expect(
+        evaluateCondition(
+          'data.segment_ids includes "non-existent-id"',
+          contactPayload,
+        ),
+      ).toBe(false);
     });
 
     it("returns true for empty or null conditions", () => {

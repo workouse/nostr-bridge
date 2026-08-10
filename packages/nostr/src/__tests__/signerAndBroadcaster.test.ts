@@ -3,6 +3,7 @@ import {
   generateEphemeralKeypair,
   signEventWithPrivateKey,
   signRuleEvent,
+  createNip17DirectMessageEvent,
   type UnsignedNostrEvent,
 } from "../signer";
 import { encryptNsec } from "../crypto";
@@ -56,6 +57,50 @@ describe("Nostr Signer & Broadcaster", () => {
     });
   });
 
+  describe("signRuleEvent with BOT_ACCOUNT", () => {
+    it("decrypts bot account private key and signs event", async () => {
+      const botKp = generateEphemeralKeypair();
+      const encResult = await encryptNsec(botKp.privkey, testSecretKey);
+      const encJson = JSON.stringify(encResult);
+
+      const signed = await signRuleEvent(
+        sampleUnsigned,
+        {
+          signing_type: "BOT_ACCOUNT",
+          encrypted_bot_privkey: encJson,
+        },
+        testSecretKey,
+      );
+
+      expect(signed.id).toBeDefined();
+      expect(signed.pubkey).toBe(botKp.pubkey);
+      expect(signed.sig).toBeDefined();
+    });
+  });
+
+  describe("createNip17DirectMessageEvent", () => {
+    it("wraps message into NIP-17 Kind 1059 Gift Wrap with recipient p tag", async () => {
+      const senderKp = generateEphemeralKeypair();
+      const recipientKp = generateEphemeralKeypair();
+
+      const signed = await createNip17DirectMessageEvent(
+        "Secret deployment message",
+        recipientKp.pubkey,
+        {
+          signing_type: "EPHEMERAL",
+          bot_privkey: senderKp.privkey,
+          bot_pubkey: senderKp.pubkey,
+        },
+      );
+
+      expect(signed.kind).toBe(1059);
+      expect(signed.tags).toContainEqual(["p", recipientKp.pubkey]);
+      expect(signed.content).toBeDefined();
+      expect(signed.id).toBeDefined();
+      expect(signed.sig).toBeDefined();
+    });
+  });
+
   describe("broadcastToRelays", () => {
     it("returns empty array for empty relay list", async () => {
       const kp = generateEphemeralKeypair();
@@ -79,3 +124,4 @@ describe("Nostr Signer & Broadcaster", () => {
     });
   });
 });
+

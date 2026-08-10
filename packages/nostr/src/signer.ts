@@ -107,15 +107,17 @@ export function buildNip46EventTemplate(
   };
 }
 
-import { nip19 } from "nostr-tools";
+import { nip19, nip59 } from "nostr-tools";
 import { decryptNsec } from "./crypto";
 import { parseBunkerUri, requestNip46Signature } from "./nip46Client";
 
 export interface RuleSigningConfig {
-  signing_type: "EPHEMERAL" | "USER_NSEC" | "NIP_46";
+  signing_type: "EPHEMERAL" | "USER_NSEC" | "NIP_46" | "BOT_ACCOUNT";
   encrypted_nsec?: string | null;
   bot_privkey?: string | null;
   bot_pubkey?: string | null;
+  bot_account_id?: string | null;
+  encrypted_bot_privkey?: string | null;
   nip46_bunker_uri?: string | null;
 }
 
@@ -173,6 +175,45 @@ export async function signRuleEvent(
     }
   }
 
+  if (config.signing_type === "BOT_ACCOUNT") {
+    if (!config.encrypted_bot_privkey) {
+      throw new Error("Rule relies on BOT_ACCOUNT but encrypted_bot_privkey is missing");
+    }
+    if (!encryptionKey) {
+      throw new Error("System ENCRYPTION_KEY is required to decrypt bot account private key");
+    }
+
+    let encPayload: { ciphertextHex: string; ivHex: string };
+    try {
+      encPayload = JSON.parse(config.encrypted_bot_privkey);
+    } catch {
+      throw new Error("Invalid encrypted_bot_privkey JSON structure");
+    }
+
+    let rawKey = await decryptNsec(
+      encPayload.ciphertextHex,
+      encPayload.ivHex,
+      encryptionKey,
+    );
+
+    let privkeyHex = rawKey.trim();
+    if (privkeyHex.startsWith("nsec1")) {
+      const decoded = nip19.decode(privkeyHex);
+      if (decoded.type !== "nsec") {
+        throw new Error("Decrypted bot key is not a valid nsec");
+      }
+      privkeyHex = bytesToHex(decoded.data);
+    }
+
+    try {
+      const signed = await signEventWithPrivateKey(event, privkeyHex);
+      return signed;
+    } finally {
+      rawKey = "";
+      privkeyHex = "";
+    }
+  }
+
   if (config.signing_type === "NIP_46") {
     if (!config.nip46_bunker_uri) {
       throw new Error("Rule relies on NIP_46 but nip46_bunker_uri is missing");
@@ -186,3 +227,94 @@ export async function signRuleEvent(
 
   throw new Error(`Unsupported signing_type: ${config.signing_type}`);
 }
+
+export function parseRecipientPubkey(receiverInput: string): string {
+  const cleanInput = receiverInput.trim();
+  if (!cleanInput) {
+    throw new Error("Receiver npub or hex pubkey is required for NIP-17 DM");
+  }
+
+  if (cleanInput.startsWith("npub1")) {
+    try {
+      const decoded = nip19.decode(cleanInput);
+      if (decoded.type !== "npub") {
+        throw new Error("Invalid npub format");
+      }
+      return decoded.data as string;
+    } catch (err) {
+      throw new Error(`Invalid receiver npub: ${err instanceof Error ? err.message : String(err)}`);
+    }
+  }
+
+  if (/^[0-9a-fA-F]{64}$/.test(cleanInput)) {
+    return cleanInput.toLowerCase();
+  }
+
+  throw new Error(`Invalid receiver format '${cleanInput}': Must be a valid npub (npub1...) or 64-character hex pubkey`);
+}
+
+export async function createNip17DirectMessageEvent(
+  compiledContent: string,
+  receiverInput: string,
+  config: RuleSigningConfig,
+  encryptionKey?: string,
+): Promise<SignedNostrEvent> {
+  const recipientPubkey = parseRecipientPubkey(receiverInput);
+
+  let senderPrivkeyHex = "";
+  if (config.signing_type === "EPHEMERAL") {
+    if (!config.bot_privkey) {
+      const kp = generateEphemeralKeypair();
+      senderPrivkeyHex = kp.privkey;
+    } else {
+      senderPrivkeyHex = config.bot_privkey;
+    }
+  } else if (config.signing_type === "USER_NSEC") {
+    if (!config.encrypted_nsec) {
+      throw new Error("Rule relies on USER_NSEC but encrypted_nsec is missing");
+    }
+    if (!encryptionKey) {
+      throw new Error("System ENCRYPTION_KEY is required to decrypt nsec");
+    }
+    const encPayload = JSON.parse(config.encrypted_nsec);
+    const rawKey = await decryptNsec(encPayload.ciphertextHex, encPayload.ivHex, encryptionKey);
+    let keyHex = rawKey.trim();
+    if (keyHex.startsWith("nsec1")) {
+      const decoded = nip19.decode(keyHex);
+      keyHex = bytesToHex(decoded.data as Uint8Array);
+    }
+    senderPrivkeyHex = keyHex;
+  } else if (config.signing_type === "BOT_ACCOUNT") {
+    if (!config.encrypted_bot_privkey) {
+      throw new Error("Rule relies on BOT_ACCOUNT but encrypted_bot_privkey is missing");
+    }
+    if (!encryptionKey) {
+      throw new Error("System ENCRYPTION_KEY is required to decrypt bot account private key");
+    }
+    const encPayload = JSON.parse(config.encrypted_bot_privkey);
+    const rawKey = await decryptNsec(encPayload.ciphertextHex, encPayload.ivHex, encryptionKey);
+    let keyHex = rawKey.trim();
+    if (keyHex.startsWith("nsec1")) {
+      const decoded = nip19.decode(keyHex);
+      keyHex = bytesToHex(decoded.data as Uint8Array);
+    }
+    senderPrivkeyHex = keyHex;
+  } else if (config.signing_type === "NIP_46") {
+    // For NIP-46: Seal and Gift Wrap using ephemeral keypair wrapper
+    const ephemeralKp = generateEphemeralKeypair();
+    senderPrivkeyHex = ephemeralKp.privkey;
+  }
+
+  const senderPrivkeyBytes = hexToBytes(senderPrivkeyHex);
+
+  const rumor: UnsignedNostrEvent = {
+    kind: 14,
+    created_at: Math.floor(Date.now() / 1000),
+    tags: [["p", recipientPubkey]],
+    content: compiledContent,
+  };
+
+  const wrappedEvent = nip59.wrapEvent(rumor as any, senderPrivkeyBytes, recipientPubkey);
+  return wrappedEvent as unknown as SignedNostrEvent;
+}
+

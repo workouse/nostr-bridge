@@ -75,6 +75,76 @@ async function computeHmacSha256Base64(
   return btoa(binary);
 }
 
+/**
+ * Helper to verify Svix / Resend Webhook Signatures.
+ */
+async function verifySvixSignature(
+  secret: string,
+  rawBody: string,
+  headers: Record<string, string | undefined>,
+): Promise<{ valid: boolean; reason?: string }> {
+  const getHeader = (name: string): string | undefined => {
+    const lower = name.toLowerCase();
+    for (const [k, v] of Object.entries(headers)) {
+      if (k.toLowerCase() === lower) return v;
+    }
+    return undefined;
+  };
+
+  const msgId = getHeader("svix-id");
+  const timestamp = getHeader("svix-timestamp");
+  const signatureHeader = getHeader("svix-signature");
+
+  if (!msgId || !timestamp || !signatureHeader) {
+    return {
+      valid: false,
+      reason:
+        "Missing required Svix signature headers (svix-id, svix-timestamp, svix-signature)",
+    };
+  }
+
+  let secretKeyBytes: Uint8Array;
+  const cleanedSecret = secret.startsWith("whsec_") ? secret.slice(6) : secret;
+  try {
+    const binary = atob(cleanedSecret);
+    secretKeyBytes = Uint8Array.from(binary, (c) => c.charCodeAt(0));
+  } catch (_err) {
+    secretKeyBytes = new TextEncoder().encode(secret);
+  }
+
+  const key = await crypto.subtle.importKey(
+    "raw",
+    secretKeyBytes as unknown as BufferSource,
+    { name: "HMAC", hash: "SHA-256" },
+    false,
+    ["sign"],
+  );
+
+  const signedPayload = `${msgId}.${timestamp}.${rawBody}`;
+  const signatureArrayBuffer = await crypto.subtle.sign(
+    "HMAC",
+    key,
+    new TextEncoder().encode(signedPayload),
+  );
+
+  const uint8 = new Uint8Array(signatureArrayBuffer);
+  let binary = "";
+  for (let i = 0; i < uint8.byteLength; i++) {
+    binary += String.fromCharCode(uint8[i]);
+  }
+  const expectedBase64 = btoa(binary);
+  const expectedSig = `v1,${expectedBase64}`;
+
+  const incomingSigs = signatureHeader.split(" ");
+  for (const sig of incomingSigs) {
+    if (timingSafeEqual(expectedSig, sig.trim())) {
+      return { valid: true };
+    }
+  }
+
+  return { valid: false, reason: "Svix signature mismatch" };
+}
+
 export interface VerificationRequest {
   provider: WebhookProvider;
   secret: string;
@@ -195,6 +265,10 @@ export async function verifyWebhookSignature(
         : { valid: false, reason: "Twitch EventSub signature mismatch" };
     }
 
+    case "SVIX_SIGNATURE": {
+      return verifySvixSignature(secret, rawBody, headers);
+    }
+
     case "QUERY_TOKEN": {
       const paramName = spec.queryParam || "secret";
       const token = queryParams[paramName];
@@ -204,7 +278,10 @@ export async function verifyWebhookSignature(
           reason: `Missing secret token query parameter '${paramName}'`,
         };
       }
-      return timingSafeEqual(secret, token)
+      const match =
+        timingSafeEqual(secret, token) ||
+        timingSafeEqual(secret, token.replace(/ /g, "+"));
+      return match
         ? { valid: true }
         : { valid: false, reason: "Secret token query parameter mismatch" };
     }
@@ -218,7 +295,10 @@ export async function verifyWebhookSignature(
         };
       }
       const token = authHeader.slice(7).trim();
-      return timingSafeEqual(secret, token)
+      const match =
+        timingSafeEqual(secret, token) ||
+        timingSafeEqual(secret, token.replace(/ /g, "+"));
+      return match
         ? { valid: true }
         : { valid: false, reason: "Bearer token mismatch" };
     }
@@ -233,15 +313,29 @@ export async function verifyWebhookSignature(
       const incomingToken = headerToken || queryToken;
 
       if (!incomingToken) {
+        if (getHeader("svix-signature")) {
+          return verifySvixSignature(secret, rawBody, headers);
+        }
         return {
           valid: false,
           reason: `Missing secret token header (${headerName}) or query param`,
         };
       }
 
-      return timingSafeEqual(secret, incomingToken)
-        ? { valid: true }
-        : { valid: false, reason: "Webhook secret token mismatch" };
+      const match =
+        timingSafeEqual(secret, incomingToken) ||
+        timingSafeEqual(secret, incomingToken.replace(/ /g, "+"));
+
+      if (match) {
+        return { valid: true };
+      }
+
+      if (getHeader("svix-signature")) {
+        const svixResult = await verifySvixSignature(secret, rawBody, headers);
+        if (svixResult.valid) return svixResult;
+      }
+
+      return { valid: false, reason: "Webhook secret token mismatch" };
     }
   }
 }

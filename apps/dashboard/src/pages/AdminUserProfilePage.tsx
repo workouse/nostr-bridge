@@ -1,6 +1,14 @@
 import React, { useEffect, useState } from "react";
 import { useParams, useNavigate } from "react-router-dom";
-import { ArrowLeft, User as UserIcon, Calendar, CreditCard, Activity, CheckCircle2, ShieldAlert } from "lucide-react";
+import {
+  ArrowLeft,
+  User as UserIcon,
+  Calendar,
+  CreditCard,
+  Activity,
+  CheckCircle2,
+  ShieldAlert,
+} from "lucide-react";
 import { apiRequest } from "../lib/api";
 import { fetchNostrProfile, NostrUserProfile } from "@nostrbridge/nostr";
 import { useAuth } from "../context/AuthContext";
@@ -17,16 +25,21 @@ export const AdminUserProfilePage: React.FC = () => {
   const { pubkey } = useParams<{ pubkey: string }>();
   const navigate = useNavigate();
   const { user } = useAuth();
-  
+
   const [userDetails, setUserDetails] = useState<UserDetails | null>(null);
   const [ruleCount, setRuleCount] = useState<number>(0);
-  const [nostrProfile, setNostrProfile] = useState<NostrUserProfile | null>(null);
-  
+  const [nostrProfile, setNostrProfile] = useState<NostrUserProfile | null>(
+    null,
+  );
+
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
 
   const superAdminEnv = import.meta.env.VITE_SUPER_ADMIN_PUBKEYS || "";
-  const superAdmins = superAdminEnv.split(",").map((k: string) => k.trim().toLowerCase()).filter(Boolean);
+  const superAdmins = superAdminEnv
+    .split(",")
+    .map((k: string) => k.trim().toLowerCase())
+    .filter(Boolean);
   const isSuperAdmin = user && superAdmins.includes(user.pubkey.toLowerCase());
 
   useEffect(() => {
@@ -36,7 +49,11 @@ export const AdminUserProfilePage: React.FC = () => {
       try {
         setLoading(true);
         // Fetch from backend
-        const res = await apiRequest<{ success: boolean; user: UserDetails; ruleCount: number }>(`/api/v1/admin/users/${pubkey}`);
+        const res = await apiRequest<{
+          success: boolean;
+          user: UserDetails;
+          ruleCount: number;
+        }>(`/api/v1/admin/users/${pubkey}`);
         if (!res.success || !res.user) {
           throw new Error("Failed to load user details");
         }
@@ -47,7 +64,9 @@ export const AdminUserProfilePage: React.FC = () => {
         const profile = await fetchNostrProfile(pubkey);
         setNostrProfile(profile);
       } catch (err) {
-        setError(err instanceof Error ? err.message : "Failed to load profile data");
+        setError(
+          err instanceof Error ? err.message : "Failed to load profile data",
+        );
       } finally {
         setLoading(false);
       }
@@ -67,7 +86,7 @@ export const AdminUserProfilePage: React.FC = () => {
 
   return (
     <div className="space-y-6 max-w-4xl mx-auto">
-      <button 
+      <button
         onClick={() => navigate("/dashboard/admin")}
         className="flex items-center gap-2 text-sm text-gray-400 hover:text-white transition-colors"
       >
@@ -77,41 +96,56 @@ export const AdminUserProfilePage: React.FC = () => {
       {loading ? (
         <div className="text-gray-400">Loading user profile...</div>
       ) : error ? (
-        <div className="text-rose-400 bg-rose-500/10 border border-rose-500/20 p-4 rounded-xl">Error: {error}</div>
+        <div className="text-rose-400 bg-rose-500/10 border border-rose-500/20 p-4 rounded-xl">
+          Error: {error}
+        </div>
       ) : (
         <div className="space-y-6">
           {/* Header Profile Card */}
           <div className="bg-[#111827]/70 p-8 rounded-2xl border border-gray-800 shadow-xl relative overflow-hidden">
             <div className="absolute top-0 left-0 right-0 h-32 bg-gradient-to-r from-purple-500/20 via-blue-500/20 to-emerald-500/20 blur-xl opacity-50 pointer-events-none"></div>
-            
+
             <div className="relative flex flex-col sm:flex-row items-center gap-6 text-center sm:text-left">
               <div className="w-24 h-24 rounded-full overflow-hidden border-4 border-gray-800 bg-gray-900 flex-shrink-0">
                 {nostrProfile?.picture ? (
-                  <img src={nostrProfile.picture} alt="Profile" className="w-full h-full object-cover" />
+                  <img
+                    src={nostrProfile.picture}
+                    alt="Profile"
+                    className="w-full h-full object-cover"
+                  />
                 ) : (
                   <div className="w-full h-full flex items-center justify-center text-gray-500">
                     <UserIcon className="w-10 h-10" />
                   </div>
                 )}
               </div>
-              
+
               <div className="flex-1">
                 <h1 className="text-2xl font-bold text-white tracking-tight">
-                  {nostrProfile?.display_name || nostrProfile?.name || "Unknown User"}
+                  {nostrProfile?.display_name ||
+                    nostrProfile?.name ||
+                    "Unknown User"}
                 </h1>
                 {nostrProfile?.nip05 && (
-                  <p className="text-sm text-purple-400 font-medium mt-1">{nostrProfile.nip05}</p>
+                  <p className="text-sm text-purple-400 font-medium mt-1">
+                    {nostrProfile.nip05}
+                  </p>
                 )}
                 <div className="mt-3 inline-flex items-center gap-2 bg-gray-900/80 px-3 py-1.5 rounded-lg border border-gray-800/80 max-w-full overflow-hidden">
-                  <span className="text-xs text-gray-500 font-medium">PUBKEY</span>
-                  <span className="text-xs text-gray-300 font-mono truncate select-all">{pubkey}</span>
+                  <span className="text-xs text-gray-500 font-medium">
+                    PUBKEY
+                  </span>
+                  <span className="text-xs text-gray-300 font-mono truncate select-all">
+                    {pubkey}
+                  </span>
                 </div>
               </div>
 
               <div className="flex flex-col items-center sm:items-end justify-center">
                 {userDetails?.subscription_tier !== "FREE" ? (
                   <div className="inline-flex items-center gap-2 text-emerald-400 bg-emerald-500/10 px-4 py-2 rounded-xl border border-emerald-500/20 font-bold uppercase tracking-wider shadow-[0_0_15px_rgba(16,185,129,0.15)]">
-                    <CheckCircle2 className="w-5 h-5" /> {userDetails?.subscription_tier}
+                    <CheckCircle2 className="w-5 h-5" />{" "}
+                    {userDetails?.subscription_tier}
                   </div>
                 ) : (
                   <div className="text-gray-400 font-mono text-sm uppercase font-bold tracking-wider bg-gray-800/50 px-4 py-2 rounded-xl border border-gray-700">
@@ -137,9 +171,12 @@ export const AdminUserProfilePage: React.FC = () => {
                 <CreditCard className="w-6 h-6 text-amber-400" />
               </div>
               <div>
-                <div className="text-gray-400 text-sm font-medium">Credit Balance</div>
+                <div className="text-gray-400 text-sm font-medium">
+                  Credit Balance
+                </div>
                 <div className="text-2xl font-bold text-white font-mono">
-                  {userDetails?.credit_balance.toLocaleString()} <span className="text-sm text-gray-500 font-sans">sats</span>
+                  {userDetails?.credit_balance.toLocaleString()}{" "}
+                  <span className="text-sm text-gray-500 font-sans">sats</span>
                 </div>
               </div>
             </div>
@@ -149,7 +186,9 @@ export const AdminUserProfilePage: React.FC = () => {
                 <Activity className="w-6 h-6 text-blue-400" />
               </div>
               <div>
-                <div className="text-gray-400 text-sm font-medium">Rules Created</div>
+                <div className="text-gray-400 text-sm font-medium">
+                  Rules Created
+                </div>
                 <div className="text-2xl font-bold text-white font-mono">
                   {ruleCount}
                 </div>
@@ -161,11 +200,20 @@ export const AdminUserProfilePage: React.FC = () => {
                 <Calendar className="w-6 h-6 text-purple-400" />
               </div>
               <div>
-                <div className="text-gray-400 text-sm font-medium">Joined Platform</div>
+                <div className="text-gray-400 text-sm font-medium">
+                  Joined Platform
+                </div>
                 <div className="text-lg font-bold text-white">
-                  {userDetails?.created_at ? new Date(userDetails.created_at).toLocaleDateString(undefined, {
-                    year: 'numeric', month: 'short', day: 'numeric'
-                  }) : "Unknown"}
+                  {userDetails?.created_at
+                    ? new Date(userDetails.created_at).toLocaleDateString(
+                        undefined,
+                        {
+                          year: "numeric",
+                          month: "short",
+                          day: "numeric",
+                        },
+                      )
+                    : "Unknown"}
                 </div>
               </div>
             </div>

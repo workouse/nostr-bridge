@@ -15,7 +15,10 @@ export const requireSuperAdmin: MiddlewareHandler<AppEnv> = async (c, next) => {
     .filter(Boolean);
 
   if (!superAdmins.includes(userPubkey.toLowerCase())) {
-    return c.json({ success: false, error: "Forbidden: Super Admin access required" }, 403);
+    return c.json(
+      { success: false, error: "Forbidden: Super Admin access required" },
+      403,
+    );
   }
 
   return await next();

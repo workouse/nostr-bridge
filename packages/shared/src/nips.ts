@@ -2,6 +2,7 @@ import { z } from "zod";
 
 export const PostTypeSchema = z.enum([
   "NOTE",
+  "NIP_17_DM",
   "NIP_34_GIT",
   "NIP_35_TORRENT",
   "NIP_48_PROXY",
@@ -36,6 +37,15 @@ export const NIP_SPECIFICATIONS: Record<PostType, NipSpecification> = {
     description: "Standard plain-text microblogging note",
     defaultTags: [["client", "nostrbridge"]],
     exampleSnippet: "Hello Nostr network!",
+  },
+  NIP_17_DM: {
+    id: "NIP_17_DM",
+    nip: "NIP-17",
+    name: "Private Direct Message",
+    kind: 1059,
+    description: "Encrypted NIP-17 private direct message wrapped in NIP-59 gift wrap",
+    defaultTags: [["client", "nostrbridge"]],
+    exampleSnippet: "Direct message: Build deployed successfully!",
   },
   NIP_34_GIT: {
     id: "NIP_34_GIT",

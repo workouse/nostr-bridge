@@ -12,6 +12,7 @@ import {
 } from "@nostrbridge/shared";
 import {
   signRuleEvent,
+  createNip17DirectMessageEvent,
   broadcastToRelays,
   type UnsignedNostrEvent,
   type RelayPublishResult,
@@ -92,39 +93,58 @@ webhookRouter.post("/:rule_id", async (c) => {
 
   const activePremium = isSubscriptionActive(user);
 
+  const logFailedExecution = (
+    stage: ExecutionErrorDetail["stage"],
+    errorMsg: string,
+    payload: string,
+    details?: Record<string, unknown>,
+  ) => {
+    if (!c.env?.DB || !rule) return;
+    const failLogId = crypto.randomUUID();
+    const createdAt = new Date().toISOString();
+    const errorDetail: ExecutionErrorDetail = {
+      stage,
+      error: errorMsg,
+      timestamp: createdAt,
+      ...(details ? { details } : {}),
+    };
+    c.executionCtx.waitUntil(
+      c.env.DB.prepare(
+        `INSERT INTO webhook_logs (id, rule_id, status, incoming_payload, generated_event, delivery_details, credits_deducted, created_at)
+         VALUES (?, ?, 'FAILED', ?, NULL, ?, 0, ?)`,
+      )
+        .bind(
+          failLogId,
+          rule.id,
+          payload,
+          JSON.stringify({ error_detail: errorDetail, relay_results: [] }),
+          createdAt,
+        )
+        .run(),
+    );
+  };
+
   if (
     (!activePremium && user.subscription_tier === "FREE") ||
     (user.subscription_tier === "PREMIUM" && !activePremium)
   ) {
     if (user.total_shares_count >= 100) {
-      return c.json(
-        {
-          success: false,
-          error:
-            "Free tier share limit (100 notes) reached. Upgrade to Premium or Pay-Go.",
-        },
-        403,
-      );
+      const errorMsg =
+        "Free tier share limit (100 notes) reached. Upgrade to Premium or Pay-Go.";
+      logFailedExecution("QUOTA_CHECK", errorMsg, "");
+      return c.json({ success: false, error: errorMsg }, 403);
     }
   } else if (activePremium && user.total_shares_count >= 5000) {
-    return c.json(
-      {
-        success: false,
-        error: "Premium tier share limit (5,000 notes) reached.",
-      },
-      403,
-    );
+    const errorMsg = "Premium tier share limit (5,000 notes) reached.";
+    logFailedExecution("QUOTA_CHECK", errorMsg, "");
+    return c.json({ success: false, error: errorMsg }, 403);
   }
 
   if (user.subscription_tier === "PAY_GO" && user.credit_balance < 10) {
-    return c.json(
-      {
-        success: false,
-        error:
-          "Insufficient credit balance. Pay-Go requires at least 10 sats per trigger.",
-      },
-      402,
-    );
+    const errorMsg =
+      "Insufficient credit balance. Pay-Go requires at least 10 sats per trigger.";
+    logFailedExecution("QUOTA_CHECK", errorMsg, "");
+    return c.json({ success: false, error: errorMsg }, 402);
   }
 
   // 3. Read incoming raw payload text
@@ -132,10 +152,9 @@ webhookRouter.post("/:rule_id", async (c) => {
   try {
     rawPayloadStr = await c.req.text();
   } catch (_err) {
-    return c.json(
-      { success: false, error: "Failed to read request body" },
-      400,
-    );
+    const errorMsg = "Failed to read request body";
+    logFailedExecution("BODY_READ", errorMsg, "");
+    return c.json({ success: false, error: errorMsg }, 400);
   }
 
   // 4. Verify Webhook Secret & Signature if configured
@@ -157,13 +176,12 @@ webhookRouter.post("/:rule_id", async (c) => {
     });
 
     if (!verifResult.valid) {
-      return c.json(
-        {
-          success: false,
-          error: `Webhook verification failed: ${verifResult.reason || "Invalid secret/signature"}`,
-        },
-        401,
-      );
+      const errorMsg = `Webhook verification failed: ${verifResult.reason || "Invalid secret/signature"}`;
+      logFailedExecution("WEBHOOK_VERIFICATION", errorMsg, rawPayloadStr, {
+        headers: headersObj,
+        queryParams: queryParamsObj,
+      });
+      return c.json({ success: false, error: errorMsg }, 401);
     }
   }
 
@@ -276,37 +294,68 @@ async function processWebhookExecution(
     return;
   }
 
-  const nipSpec = getNipSpecification((rule.post_type as PostType) || "NOTE");
-
-  const tags = [...nipSpec.defaultTags];
-  if (rule.nip51_list_id) {
-    tags.push(["l", rule.nip51_list_id]);
-  }
-
-  const unsignedEvent: UnsignedNostrEvent = {
-    kind: nipSpec.kind,
-    created_at: Math.floor(Date.now() / 1000),
-    tags,
-    content: compiledContent,
-  };
-
   let signedEventJson: string | null = null;
   let signedEvent: SignedNostrEvent;
   try {
+    if (rule.signing_type === "BOT_ACCOUNT" && rule.bot_account_id) {
+      const botAcc = await env.DB.prepare(
+        "SELECT encrypted_bot_privkey, bot_pubkey FROM bot_accounts WHERE id = ?",
+      )
+        .bind(rule.bot_account_id)
+        .first<{ encrypted_bot_privkey: string; bot_pubkey: string }>();
+
+      if (!botAcc) {
+        throw new Error(`Bot account '${rule.bot_account_id}' referenced by rule was not found`);
+      }
+      (rule as any).encrypted_bot_privkey = botAcc.encrypted_bot_privkey;
+      rule.bot_pubkey = botAcc.bot_pubkey;
+    }
+
     if (rule.signing_type === "NIP_46" && !rule.bot_privkey) {
       const systemKp = await getSystemNip46Keypair(env);
       rule.bot_privkey = systemKp.privkey;
       rule.bot_pubkey = systemKp.pubkey;
     }
-    signedEvent = await signRuleEvent(unsignedEvent, rule, env.ENCRYPTION_KEY);
+
+    if (rule.post_type === "NIP_17_DM") {
+      if (!rule.receiver_npub) {
+        throw new Error("Receiver npub is required for NIP-17 DM post type");
+      }
+      let receiverTarget = rule.receiver_npub;
+      try {
+        receiverTarget = compileTemplate(rule.receiver_npub, parsedPayload);
+      } catch (_err) {
+        // Fallback to raw receiver_npub string if template resolution fails
+      }
+      signedEvent = await createNip17DirectMessageEvent(
+        compiledContent,
+        receiverTarget,
+        rule,
+        env.ENCRYPTION_KEY,
+      );
+    } else {
+      const nipSpec = getNipSpecification((rule.post_type as PostType) || "NOTE");
+      const tags = [...nipSpec.defaultTags];
+      if (rule.nip51_list_id) {
+        tags.push(["l", rule.nip51_list_id]);
+      }
+      const unsignedEvent: UnsignedNostrEvent = {
+        kind: nipSpec.kind,
+        created_at: Math.floor(Date.now() / 1000),
+        tags,
+        content: compiledContent,
+      };
+      signedEvent = await signRuleEvent(unsignedEvent, rule, env.ENCRYPTION_KEY);
+    }
+
     signedEventJson = JSON.stringify(signedEvent);
   } catch (err) {
     const errorMsg = err instanceof Error ? err.message : String(err);
     const errorDetail: ExecutionErrorDetail = {
       stage: "EVENT_SIGNING",
-      error: `Event signing failed (${rule.signing_type}): ${errorMsg}`,
+      error: `Event generation/signing failed (${rule.signing_type}): ${errorMsg}`,
       timestamp: createdAt,
-      details: { signing_type: rule.signing_type, bot_pubkey: rule.bot_pubkey },
+      details: { signing_type: rule.signing_type, bot_pubkey: rule.bot_pubkey, post_type: rule.post_type },
     };
     await env.DB.prepare(
       `INSERT INTO webhook_logs (id, rule_id, status, incoming_payload, generated_event, delivery_details, credits_deducted, created_at)
