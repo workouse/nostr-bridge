@@ -15,7 +15,12 @@ import {
   type PostType,
   type BotAccount,
 } from "@nostrbridge/shared";
-import { fetchUserNip51Lists, type Nip51List } from "@nostrbridge/nostr";
+import {
+  fetchUserNip51Lists,
+  resolveUserDefaultRelays,
+  type Nip51List,
+  type UserRelayResolutionResult,
+} from "@nostrbridge/nostr";
 import {
   ArrowLeft,
   Save,
@@ -34,6 +39,7 @@ import {
   ListFilter,
   Bot,
   Mail,
+  RefreshCw,
 } from "lucide-react";
 
 const DEFAULT_RELAYS = [
@@ -66,6 +72,9 @@ export const RuleEditorPage: React.FC = () => {
   const [nip51ListId, setNip51ListId] = useState<string>("");
   const [userNip51Lists, setUserNip51Lists] = useState<Nip51List[]>([]);
   const [loadingLists, setLoadingLists] = useState<boolean>(false);
+  const [userRelayResolution, setUserRelayResolution] =
+    useState<UserRelayResolutionResult | null>(null);
+  const [resolvingRelays, setResolvingRelays] = useState<boolean>(false);
 
   const [template, setTemplate] = useState<string>("");
   const [conditionFilter, setConditionFilter] = useState<string>("");
@@ -125,7 +134,21 @@ export const RuleEditorPage: React.FC = () => {
     fetchBotAccounts();
   }, [user?.pubkey]);
 
-  // Fetch NIP-51 lists for logged in user
+  const handleAutoDetectRelays = (updateTargetRelays = false): void => {
+    if (!user?.pubkey) return;
+    setResolvingRelays(true);
+    resolveUserDefaultRelays(user.pubkey)
+      .then((res) => {
+        setUserRelayResolution(res);
+        if (updateTargetRelays && res.relays.length > 0) {
+          setTargetRelays(res.relays);
+        }
+      })
+      .catch(() => {})
+      .finally(() => setResolvingRelays(false));
+  };
+
+  // Fetch NIP-51 lists & auto-detect NIP-05 + NIP-65 relays for logged in user
   useEffect(() => {
     if (user?.pubkey) {
       setLoadingLists(true);
@@ -133,20 +156,23 @@ export const RuleEditorPage: React.FC = () => {
         .then((lists) => setUserNip51Lists(lists))
         .catch(() => setUserNip51Lists([]))
         .finally(() => setLoadingLists(false));
+
+      // Auto-detect NIP-05 + NIP-65 relays for new rule creation
+      handleAutoDetectRelays(!isEdit);
     }
-  }, [user?.pubkey]);
+  }, [user?.pubkey, isEdit]);
 
   const handleCreateBotAccount = async (): Promise<void> => {
     if (!newBotName.trim()) return;
     setCreatingBot(true);
     try {
-      const res = await apiRequest<{ success: boolean; bot_account: BotAccount }>(
-        "/api/v1/bot-accounts",
-        {
-          method: "POST",
-          body: JSON.stringify({ name: newBotName.trim() }),
-        },
-      );
+      const res = await apiRequest<{
+        success: boolean;
+        bot_account: BotAccount;
+      }>("/api/v1/bot-accounts", {
+        method: "POST",
+        body: JSON.stringify({ name: newBotName.trim() }),
+      });
       if (res.success && res.bot_account) {
         setUserBotAccounts((prev) => [res.bot_account, ...prev]);
         setBotAccountId(res.bot_account.id);
@@ -155,7 +181,9 @@ export const RuleEditorPage: React.FC = () => {
         setShowCreateBotModal(false);
       }
     } catch (err) {
-      alert(err instanceof Error ? err.message : "Failed to create bot account");
+      alert(
+        err instanceof Error ? err.message : "Failed to create bot account",
+      );
     } finally {
       setCreatingBot(false);
     }
@@ -331,7 +359,9 @@ export const RuleEditorPage: React.FC = () => {
       return;
     }
     if (postType === "NIP_17_DM" && !receiverNpub.trim()) {
-      setError("Receiver npub or hex pubkey is required for NIP-17 DM post type");
+      setError(
+        "Receiver npub or hex pubkey is required for NIP-17 DM post type",
+      );
       return;
     }
     if (targetRelays.length === 0) {
@@ -535,13 +565,15 @@ export const RuleEditorPage: React.FC = () => {
                   <option value="">-- Select Bot Account --</option>
                   {userBotAccounts.map((bot) => (
                     <option key={bot.id} value={bot.id}>
-                      {bot.name} ({bot.bot_npub.slice(0, 16)}...{bot.bot_npub.slice(-6)})
+                      {bot.name} ({bot.bot_npub.slice(0, 16)}...
+                      {bot.bot_npub.slice(-6)})
                     </option>
                   ))}
                 </select>
               ) : (
                 <p className="text-xs text-amber-300/80">
-                  No bot accounts created yet. Click "+ Create New Bot Account" above to generate a reusable Nostr identity for your webhooks.
+                  No bot accounts created yet. Click "+ Create New Bot Account"
+                  above to generate a reusable Nostr identity for your webhooks.
                 </p>
               )}
             </div>
@@ -685,7 +717,9 @@ export const RuleEditorPage: React.FC = () => {
                 required
               />
               <p className="text-xs text-gray-400">
-                Incoming webhooks will compile message templates into encrypted NIP-17 private direct messages wrapped in NIP-59 gift wrap and deliver them directly to this Nostr inbox.
+                Incoming webhooks will compile message templates into encrypted
+                NIP-17 private direct messages wrapped in NIP-59 gift wrap and
+                deliver them directly to this Nostr inbox.
               </p>
             </div>
           )}
@@ -947,9 +981,82 @@ export const RuleEditorPage: React.FC = () => {
 
         {/* Step 5: Target Relays Selection */}
         <div className="bg-[#111827]/70 border border-gray-800 rounded-2xl p-6 space-y-5">
-          <h3 className="text-base font-semibold text-white">
-            5. Target Nostr Relays
-          </h3>
+          <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+            <div>
+              <h3 className="text-base font-semibold text-white flex items-center gap-2">
+                <span>5. Target Nostr Relays</span>
+              </h3>
+              <p className="text-xs text-gray-400 mt-0.5">
+                NostrBridge will broadcast generated events to all target
+                WebSocket relays.
+              </p>
+            </div>
+            {user?.pubkey && (
+              <button
+                type="button"
+                onClick={() => handleAutoDetectRelays(true)}
+                disabled={resolvingRelays}
+                className="px-3 py-1.5 bg-purple-600/20 hover:bg-purple-600/30 border border-purple-500/40 text-purple-200 text-xs font-medium rounded-xl flex items-center gap-1.5 transition-colors disabled:opacity-50 shrink-0 self-start sm:self-auto"
+              >
+                <RefreshCw
+                  className={`w-3.5 h-3.5 text-purple-400 ${
+                    resolvingRelays ? "animate-spin" : ""
+                  }`}
+                />
+                <span>
+                  {resolvingRelays
+                    ? "Detecting..."
+                    : "Auto-Detect & Merge (NIP-05 + NIP-65)"}
+                </span>
+              </button>
+            )}
+          </div>
+
+          {userRelayResolution && (
+            <div className="p-3 bg-purple-950/30 border border-purple-500/20 rounded-xl flex flex-wrap items-center justify-between gap-2 text-xs">
+              <div className="flex items-center gap-2 text-purple-300">
+                <Sparkles className="w-4 h-4 text-purple-400 shrink-0" />
+                <span>
+                  {userRelayResolution.source === "nip05_and_nip65" && (
+                    <>
+                      Auto-detected & merged NIP-05 ({userRelayResolution.nip05}
+                      ) + NIP-65 relay lists.
+                    </>
+                  )}
+                  {userRelayResolution.source === "nip05" && (
+                    <>
+                      Auto-detected relays from NIP-05 identifier (
+                      {userRelayResolution.nip05}).
+                    </>
+                  )}
+                  {userRelayResolution.source === "nip65" && (
+                    <>Auto-detected relays from user's NIP-65 Relay List.</>
+                  )}
+                  {userRelayResolution.source === "fallback" && (
+                    <>
+                      No NIP-05 or NIP-65 custom relays found. Using default
+                      system relays.
+                    </>
+                  )}
+                </span>
+              </div>
+              <div className="flex items-center gap-2 font-mono text-[11px]">
+                {userRelayResolution.nip05Relays.length > 0 && (
+                  <span className="px-2 py-0.5 rounded bg-purple-900/60 border border-purple-700/50 text-purple-200">
+                    NIP-05: {userRelayResolution.nip05Relays.length}
+                  </span>
+                )}
+                {userRelayResolution.nip65Relays.length > 0 && (
+                  <span className="px-2 py-0.5 rounded bg-cyan-900/60 border border-cyan-700/50 text-cyan-200">
+                    NIP-65: {userRelayResolution.nip65Relays.length}
+                  </span>
+                )}
+                <span className="px-2 py-0.5 rounded bg-gray-900 border border-gray-800 text-gray-300">
+                  Total: {userRelayResolution.relays.length}
+                </span>
+              </div>
+            </div>
+          )}
 
           <div className="space-y-2">
             <label className="block text-xs font-medium text-gray-300">
@@ -1031,7 +1138,9 @@ export const RuleEditorPage: React.FC = () => {
               </button>
             </div>
             <p className="text-xs text-gray-300">
-              Generates a dedicated, reusable Nostr keypair for your webhook runners. You can assign this same bot identity across multiple rules simultaneously.
+              Generates a dedicated, reusable Nostr keypair for your webhook
+              runners. You can assign this same bot identity across multiple
+              rules simultaneously.
             </p>
             <div>
               <label className="block text-xs font-medium text-gray-300 mb-1.5">

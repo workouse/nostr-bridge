@@ -48,7 +48,16 @@ botAccountsRouter.post("/", async (c) => {
     `INSERT INTO bot_accounts (id, user_pubkey, name, bot_pubkey, bot_npub, encrypted_bot_privkey, created_at, updated_at)
      VALUES (?, ?, ?, ?, ?, ?, ?, ?)`,
   )
-    .bind(id, userPubkey, input.name.trim(), kp.pubkey, botNpub, encryptedBotPrivkey, now, now)
+    .bind(
+      id,
+      userPubkey,
+      input.name.trim(),
+      kp.pubkey,
+      botNpub,
+      encryptedBotPrivkey,
+      now,
+      now,
+    )
     .run();
 
   const createdAccount = await c.env.DB.prepare(
@@ -59,7 +68,10 @@ botAccountsRouter.post("/", async (c) => {
 
   if (!createdAccount) {
     return c.json(
-      { success: false, error: "Failed to retrieve bot account after creation" },
+      {
+        success: false,
+        error: "Failed to retrieve bot account after creation",
+      },
       500,
     );
   }
@@ -106,7 +118,9 @@ botAccountsRouter.delete("/:id", async (c) => {
     );
   }
 
-  await c.env.DB.prepare("DELETE FROM bot_accounts WHERE id = ? AND user_pubkey = ?")
+  await c.env.DB.prepare(
+    "DELETE FROM bot_accounts WHERE id = ? AND user_pubkey = ?",
+  )
     .bind(id, userPubkey)
     .run();
 

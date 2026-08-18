@@ -115,6 +115,36 @@ const presets: Preset[] = [
       sig: "3c2b1a0f...9e8d7c",
     },
   },
+  {
+    id: "nip17_dm",
+    name: "NIP-17 Private DM",
+    sourceJson: {
+      event: "server_alert",
+      service: "Database Backup Worker",
+      status: "SUCCESS",
+      receiver_npub: "npub180c0f...s99p",
+      details: "Automated snapshot completed in 420ms (Size: 1.2 GB)",
+    },
+    template:
+      "🚨 Alert: {{ payload.service }} status is {{ payload.status }}\n\nDetails: {{ payload.details }}",
+    eventKind: 1059,
+    outputEvent: {
+      id: "75201c3d4474b547213a1adeb03c605f885df72c963a504b873c44971f362652",
+      pubkey:
+        "e6bf9594130b71063a621b7999a5a6b7a7b7e6e5e2d99c775e0312a84875d252",
+      created_at: 1721693400,
+      kind: 1059,
+      tags: [
+        [
+          "p",
+          "3164be9e149794411a944373a1777000fe6b7db2475b66dca7fd66b2623b2b27",
+        ],
+      ],
+      content:
+        "Ar1h//XTpNPN0Lthx/cXRM7RwjZE0oeagf1RWA3F0Gg968dFim7UMvhV+Ji8wvclUqw4qx/Em5sr9OlLFAy9HNa4i89NYdb5Qu+R3q...",
+      sig: "0efb75eed593e213334410d1c2e724490c9a1f0bb754e6699a52f78a3bda3c9464bd7aa95d865889dd867419c144bb7e18dd4c10965d82422f1aca1d40a67a30",
+    },
+  },
 ];
 
 export const WebhookPreview: React.FC = () => {

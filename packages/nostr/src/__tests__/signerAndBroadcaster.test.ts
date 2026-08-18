@@ -124,4 +124,3 @@ describe("Nostr Signer & Broadcaster", () => {
     });
   });
 });
-

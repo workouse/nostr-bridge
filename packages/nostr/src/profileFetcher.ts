@@ -139,3 +139,164 @@ export async function fetchUserNip51Lists(
     return [];
   }
 }
+
+export function normalizeRelayUrl(rawUrl: string): string | null {
+  if (!rawUrl || typeof rawUrl !== "string") return null;
+  let formatted = rawUrl.trim();
+  if (!formatted) return null;
+
+  if (formatted.includes("://")) {
+    if (!formatted.startsWith("wss://") && !formatted.startsWith("ws://")) {
+      return null;
+    }
+  } else {
+    formatted = `wss://${formatted}`;
+  }
+
+  try {
+    const parsed = new URL(formatted);
+    if (parsed.protocol !== "wss:" && parsed.protocol !== "ws:") {
+      return null;
+    }
+    const cleanPath = parsed.pathname.replace(/\/+$/, "");
+    return `${parsed.protocol}//${parsed.host}${cleanPath}`;
+  } catch (_e) {
+    return null;
+  }
+}
+
+export async function fetchNip05Relays(
+  nip05Identifier: string,
+  expectedPubkey?: string,
+): Promise<string[]> {
+  if (!nip05Identifier || typeof nip05Identifier !== "string") return [];
+
+  let name = "_";
+  let domain = nip05Identifier.trim();
+
+  if (domain.includes("@")) {
+    const parts = domain.split("@");
+    name = parts[0] || "_";
+    domain = parts[1] || "";
+  }
+
+  if (!domain) return [];
+
+  const url = `https://${domain}/.well-known/nostr.json?name=${encodeURIComponent(name)}`;
+
+  try {
+    const controller = new AbortController();
+    const timeoutId = setTimeout(() => controller.abort(), 5000);
+
+    const res = await fetch(url, {
+      signal: controller.signal,
+      headers: { Accept: "application/json" },
+    });
+    clearTimeout(timeoutId);
+
+    if (!res.ok) return [];
+
+    const json = (await res.json()) as {
+      names?: Record<string, string>;
+      relays?: Record<string, string[]>;
+    };
+
+    let targetPubkey = expectedPubkey;
+    if (!targetPubkey && json.names) {
+      const matchKey = Object.keys(json.names).find(
+        (k) => k.toLowerCase() === name.toLowerCase(),
+      );
+      if (matchKey) {
+        targetPubkey = json.names[matchKey];
+      }
+    }
+
+    const rawRelays: string[] = [];
+    if (json.relays) {
+      if (targetPubkey && Array.isArray(json.relays[targetPubkey])) {
+        rawRelays.push(...json.relays[targetPubkey]);
+      } else {
+        for (const relayList of Object.values(json.relays)) {
+          if (Array.isArray(relayList)) {
+            rawRelays.push(...relayList);
+          }
+        }
+      }
+    }
+
+    const normalizedList: string[] = [];
+    for (const r of rawRelays) {
+      const norm = normalizeRelayUrl(r);
+      if (norm && !normalizedList.includes(norm)) {
+        normalizedList.push(norm);
+      }
+    }
+
+    return normalizedList;
+  } catch (_err) {
+    return [];
+  }
+}
+
+export interface UserRelayResolutionResult {
+  relays: string[];
+  source: "nip05_and_nip65" | "nip65" | "nip05" | "fallback";
+  nip05?: string;
+  nip05Relays: string[];
+  nip65Relays: string[];
+}
+
+export async function resolveUserDefaultRelays(
+  pubkey: string,
+  customRelays?: string[],
+): Promise<UserRelayResolutionResult> {
+  const [profile, nip51Lists] = await Promise.all([
+    fetchNostrProfile(pubkey, customRelays),
+    fetchUserNip51Lists(pubkey, customRelays),
+  ]);
+
+  let nip05Relays: string[] = [];
+  if (profile?.nip05) {
+    nip05Relays = await fetchNip05Relays(profile.nip05, pubkey);
+  }
+
+  const nip65Relays: string[] = [];
+  for (const list of nip51Lists) {
+    if (list.relays && list.relays.length > 0) {
+      for (const r of list.relays) {
+        const norm = normalizeRelayUrl(r);
+        if (norm && !nip65Relays.includes(norm)) {
+          nip65Relays.push(norm);
+        }
+      }
+    }
+  }
+
+  const combinedRelays: string[] = [];
+  for (const r of [...nip05Relays, ...nip65Relays]) {
+    const norm = normalizeRelayUrl(r);
+    if (norm && !combinedRelays.includes(norm)) {
+      combinedRelays.push(norm);
+    }
+  }
+
+  let source: UserRelayResolutionResult["source"] = "fallback";
+  if (nip05Relays.length > 0 && nip65Relays.length > 0) {
+    source = "nip05_and_nip65";
+  } else if (nip05Relays.length > 0) {
+    source = "nip05";
+  } else if (nip65Relays.length > 0) {
+    source = "nip65";
+  }
+
+  const finalRelays =
+    combinedRelays.length > 0 ? combinedRelays : DEFAULT_PROFILE_RELAYS;
+
+  return {
+    relays: finalRelays,
+    source,
+    nip05: profile?.nip05,
+    nip05Relays,
+    nip65Relays,
+  };
+}

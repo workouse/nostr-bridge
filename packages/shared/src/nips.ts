@@ -43,7 +43,8 @@ export const NIP_SPECIFICATIONS: Record<PostType, NipSpecification> = {
     nip: "NIP-17",
     name: "Private Direct Message",
     kind: 1059,
-    description: "Encrypted NIP-17 private direct message wrapped in NIP-59 gift wrap",
+    description:
+      "Encrypted NIP-17 private direct message wrapped in NIP-59 gift wrap",
     defaultTags: [["client", "nostrbridge"]],
     exampleSnippet: "Direct message: Build deployed successfully!",
   },

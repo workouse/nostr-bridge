@@ -177,10 +177,14 @@ export async function signRuleEvent(
 
   if (config.signing_type === "BOT_ACCOUNT") {
     if (!config.encrypted_bot_privkey) {
-      throw new Error("Rule relies on BOT_ACCOUNT but encrypted_bot_privkey is missing");
+      throw new Error(
+        "Rule relies on BOT_ACCOUNT but encrypted_bot_privkey is missing",
+      );
     }
     if (!encryptionKey) {
-      throw new Error("System ENCRYPTION_KEY is required to decrypt bot account private key");
+      throw new Error(
+        "System ENCRYPTION_KEY is required to decrypt bot account private key",
+      );
     }
 
     let encPayload: { ciphertextHex: string; ivHex: string };
@@ -242,7 +246,9 @@ export function parseRecipientPubkey(receiverInput: string): string {
       }
       return decoded.data as string;
     } catch (err) {
-      throw new Error(`Invalid receiver npub: ${err instanceof Error ? err.message : String(err)}`);
+      throw new Error(
+        `Invalid receiver npub: ${err instanceof Error ? err.message : String(err)}`,
+      );
     }
   }
 
@@ -250,7 +256,9 @@ export function parseRecipientPubkey(receiverInput: string): string {
     return cleanInput.toLowerCase();
   }
 
-  throw new Error(`Invalid receiver format '${cleanInput}': Must be a valid npub (npub1...) or 64-character hex pubkey`);
+  throw new Error(
+    `Invalid receiver format '${cleanInput}': Must be a valid npub (npub1...) or 64-character hex pubkey`,
+  );
 }
 
 export async function createNip17DirectMessageEvent(
@@ -277,7 +285,11 @@ export async function createNip17DirectMessageEvent(
       throw new Error("System ENCRYPTION_KEY is required to decrypt nsec");
     }
     const encPayload = JSON.parse(config.encrypted_nsec);
-    const rawKey = await decryptNsec(encPayload.ciphertextHex, encPayload.ivHex, encryptionKey);
+    const rawKey = await decryptNsec(
+      encPayload.ciphertextHex,
+      encPayload.ivHex,
+      encryptionKey,
+    );
     let keyHex = rawKey.trim();
     if (keyHex.startsWith("nsec1")) {
       const decoded = nip19.decode(keyHex);
@@ -286,13 +298,21 @@ export async function createNip17DirectMessageEvent(
     senderPrivkeyHex = keyHex;
   } else if (config.signing_type === "BOT_ACCOUNT") {
     if (!config.encrypted_bot_privkey) {
-      throw new Error("Rule relies on BOT_ACCOUNT but encrypted_bot_privkey is missing");
+      throw new Error(
+        "Rule relies on BOT_ACCOUNT but encrypted_bot_privkey is missing",
+      );
     }
     if (!encryptionKey) {
-      throw new Error("System ENCRYPTION_KEY is required to decrypt bot account private key");
+      throw new Error(
+        "System ENCRYPTION_KEY is required to decrypt bot account private key",
+      );
     }
     const encPayload = JSON.parse(config.encrypted_bot_privkey);
-    const rawKey = await decryptNsec(encPayload.ciphertextHex, encPayload.ivHex, encryptionKey);
+    const rawKey = await decryptNsec(
+      encPayload.ciphertextHex,
+      encPayload.ivHex,
+      encryptionKey,
+    );
     let keyHex = rawKey.trim();
     if (keyHex.startsWith("nsec1")) {
       const decoded = nip19.decode(keyHex);
@@ -314,7 +334,10 @@ export async function createNip17DirectMessageEvent(
     content: compiledContent,
   };
 
-  const wrappedEvent = nip59.wrapEvent(rumor as any, senderPrivkeyBytes, recipientPubkey);
+  const wrappedEvent = nip59.wrapEvent(
+    rumor as any,
+    senderPrivkeyBytes,
+    recipientPubkey,
+  );
   return wrappedEvent as unknown as SignedNostrEvent;
 }
-

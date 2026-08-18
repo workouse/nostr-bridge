@@ -17,8 +17,12 @@ const faqs = [
     a: 'Your dashboard features a dedicated Log Explorer page where you can view every incoming HTTP payload, execution status (Success, Failed, Filtered), transformation execution time, and individual relay WebSocket delivery statuses (OK, Timeout, Error).',
   },
   {
-    q: 'Can I sign events with my personal nsec key without exposing it?',
-    a: 'Yes. NostrBridge supports three signing modes: 1) Ephemeral Bot Keypair (default, system generated), 2) AES-256 Encrypted Personal nsec (stored encrypted at edge with client-side derived key), and 3) NIP-46 Remote Signer Bunker (delegated signing where your private key never leaves your remote hardware).',
+    q: 'Can I sign events with dedicated bot accounts or my personal nsec key?',
+    a: 'Yes. NostrBridge supports four signing modes: 1) Ephemeral Bot Keypair (system-generated per rule), 2) Dedicated Reusable Bot Accounts (managed bot identities reused across your webhooks), 3) AES-256 Encrypted Personal nsec, and 4) NIP-46 Remote Signer Bunker.',
+  },
+  {
+    q: 'How do NIP-17 Private Direct Message webhooks work?',
+    a: 'When you select NIP-17 Direct Message as your post type and specify a receiver npub (or dynamic payload expression like {{body.receiver_npub}}), NostrBridge compiles the message into a Kind 14 rumor, seals it into Kind 13, and wraps it in NIP-59 Gift Wrap (Kind 1059) so only the recipient can decrypt and view the private message in their Nostr client.',
   },
   {
     q: 'Is NostrBridge open source and where is the repository?',

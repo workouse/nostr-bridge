@@ -305,7 +305,9 @@ async function processWebhookExecution(
         .first<{ encrypted_bot_privkey: string; bot_pubkey: string }>();
 
       if (!botAcc) {
-        throw new Error(`Bot account '${rule.bot_account_id}' referenced by rule was not found`);
+        throw new Error(
+          `Bot account '${rule.bot_account_id}' referenced by rule was not found`,
+        );
       }
       (rule as any).encrypted_bot_privkey = botAcc.encrypted_bot_privkey;
       rule.bot_pubkey = botAcc.bot_pubkey;
@@ -334,7 +336,9 @@ async function processWebhookExecution(
         env.ENCRYPTION_KEY,
       );
     } else {
-      const nipSpec = getNipSpecification((rule.post_type as PostType) || "NOTE");
+      const nipSpec = getNipSpecification(
+        (rule.post_type as PostType) || "NOTE",
+      );
       const tags = [...nipSpec.defaultTags];
       if (rule.nip51_list_id) {
         tags.push(["l", rule.nip51_list_id]);
@@ -345,7 +349,11 @@ async function processWebhookExecution(
         tags,
         content: compiledContent,
       };
-      signedEvent = await signRuleEvent(unsignedEvent, rule, env.ENCRYPTION_KEY);
+      signedEvent = await signRuleEvent(
+        unsignedEvent,
+        rule,
+        env.ENCRYPTION_KEY,
+      );
     }
 
     signedEventJson = JSON.stringify(signedEvent);
@@ -355,7 +363,11 @@ async function processWebhookExecution(
       stage: "EVENT_SIGNING",
       error: `Event generation/signing failed (${rule.signing_type}): ${errorMsg}`,
       timestamp: createdAt,
-      details: { signing_type: rule.signing_type, bot_pubkey: rule.bot_pubkey, post_type: rule.post_type },
+      details: {
+        signing_type: rule.signing_type,
+        bot_pubkey: rule.bot_pubkey,
+        post_type: rule.post_type,
+      },
     };
     await env.DB.prepare(
       `INSERT INTO webhook_logs (id, rule_id, status, incoming_payload, generated_event, delivery_details, credits_deducted, created_at)
