@@ -13,6 +13,57 @@ const currentYear = new Date().getFullYear();
           </div>
           <span class="font-extrabold text-white text-lg">NostrBridge</span>
         </div>
+
+        <!-- Interactive Community Initiative Badge -->
+        <div class="pt-0.5">
+          <div
+            id="nostr-initiative-pill"
+            class="inline-flex items-center gap-2 px-3 py-1.5 rounded-full bg-brand-card/90 border border-brand-border/80 hover:border-brand-accent/40 shadow-sm transition-all text-xs"
+          >
+            <span class="relative flex h-2 w-2">
+              <span class="animate-ping absolute inline-flex h-full w-full rounded-full bg-emerald-400 opacity-75"></span>
+              <span class="relative inline-flex rounded-full h-2 w-2 bg-emerald-500"></span>
+            </span>
+
+            <a
+              id="nostr-initiative-link"
+              href="https://nostr.org.tr"
+              target="_blank"
+              rel="noopener noreferrer"
+              class="font-medium text-slate-300 hover:text-white transition-colors"
+            >
+              A <span class="text-brand-accent font-semibold">nostr.org.tr</span> community initiative
+            </a>
+
+            <div class="flex items-center gap-1 pl-2 border-l border-brand-border/60">
+              <button
+                type="button"
+                data-lang="en"
+                class="lang-switch-btn px-1.5 py-0.5 text-[10px] font-mono rounded transition-colors bg-brand-accent/20 text-brand-accent font-bold"
+                title="English"
+              >
+                EN
+              </button>
+              <button
+                type="button"
+                data-lang="tr"
+                class="lang-switch-btn px-1.5 py-0.5 text-[10px] font-mono rounded transition-colors text-slate-400 hover:text-white"
+                title="Türkçe"
+              >
+                TR
+              </button>
+              <button
+                type="button"
+                data-lang="es"
+                class="lang-switch-btn px-1.5 py-0.5 text-[10px] font-mono rounded transition-colors text-slate-400 hover:text-white"
+                title="Español"
+              >
+                ES
+              </button>
+            </div>
+          </div>
+        </div>
+
         <p class="text-xs text-slate-400 leading-relaxed max-w-sm">
           High-performance, edge-based engine bridging HTTP webhooks to Nostr event relays with custom mapping & NIP-57 Lightning billing. Developed by <a href="https://workouse.com" target="_blank" rel="noopener noreferrer" class="text-white hover:text-brand-accent transition-colors font-semibold">Workouse Studio</a>.
         </p>
@@ -40,6 +91,21 @@ const currentYear = new Date().getFullYear();
           <li><a href="/#nips" class="hover:text-white transition-colors">Supported NIPs</a></li>
           <li><a href="/#kinds" class="hover:text-white transition-colors">Note Kinds</a></li>
           <li><a href="/#about" class="hover:text-white transition-colors">Who We Are</a></li>
+          <li>
+            <a
+              href="https://nostr.org.tr"
+              target="_blank"
+              rel="noopener noreferrer"
+              class="inline-flex items-center gap-1.5 text-slate-300 hover:text-brand-accent transition-colors"
+            >
+              <svg class="w-3.5 h-3.5 text-brand-accent flex-shrink-0" xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                <circle cx="12" cy="12" r="10"></circle>
+                <line x1="2" y1="12" x2="22" y2="12"></line>
+                <path d="M12 2a15.3 15.3 0 0 1 4 10 15.3 15.3 0 0 1-4 10 15.3 15.3 0 0 1-4-10 15.3 15.3 0 0 1 4-10z"></path>
+              </svg>
+              <span>nostr.org.tr</span>
+            </a>
+          </li>
           <li><a href="https://workouse.com" target="_blank" rel="noopener noreferrer" class="hover:text-white transition-colors">Workouse Studio &rarr;</a></li>
           <li><a href="https://app.bridge.workouse.com" class="hover:text-white transition-colors">Client Dashboard</a></li>
         </ul>
@@ -82,6 +148,19 @@ const currentYear = new Date().getFullYear();
     <div class="pt-8 border-t border-brand-border/40 flex flex-col sm:flex-row items-center justify-between gap-4 text-xs text-slate-500">
       <p>&copy; {currentYear} NostrBridge &bull; Crafted by <a href="https://workouse.com" target="_blank" rel="noopener noreferrer" class="text-slate-400 hover:text-white underline">Workouse</a> on Cloudflare Edge.</p>
       <div class="flex items-center gap-6">
+        <a
+          href="https://nostr.org.tr"
+          target="_blank"
+          rel="noopener noreferrer"
+          class="hover:text-slate-300 transition-colors inline-flex items-center gap-1.5"
+        >
+          <svg class="w-3.5 h-3.5 text-slate-400 flex-shrink-0" xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+            <circle cx="12" cy="12" r="10"></circle>
+            <line x1="2" y1="12" x2="22" y2="12"></line>
+            <path d="M12 2a15.3 15.3 0 0 1 4 10 15.3 15.3 0 0 1-4 10 15.3 15.3 0 0 1-4-10 15.3 15.3 0 0 1 4-10z"></path>
+          </svg>
+          <span>nostr.org.tr</span>
+        </a>
         <a href="/privacy" class="hover:text-slate-300 transition-colors">Privacy</a>
         <a href="/tos" class="hover:text-slate-300 transition-colors">Terms</a>
         <a href="/docs" class="hover:text-slate-300 transition-colors">Documentation</a>
@@ -90,3 +169,67 @@ const currentYear = new Date().getFullYear();
     </div>
   </div>
 </footer>
+
+<script>
+  const translations: Record<string, string> = {
+    en: 'A <span class="text-brand-accent font-semibold">nostr.org.tr</span> community initiative',
+    tr: 'Bir <span class="text-brand-accent font-semibold">nostr.org.tr</span> topluluk girişimidir',
+    es: 'Una iniciativa comunitaria de <span class="text-brand-accent font-semibold">nostr.org.tr</span>',
+  };
+
+  const languages = ['en', 'tr', 'es'];
+  let currentLangIndex = 0;
+  let autoCycleTimer: ReturnType<typeof setInterval> | null = null;
+
+  function setLanguage(lang: string, stopAutoCycle = false) {
+    if (stopAutoCycle && autoCycleTimer) {
+      clearInterval(autoCycleTimer);
+      autoCycleTimer = null;
+    }
+
+    const linkEl = document.getElementById('nostr-initiative-link');
+    if (linkEl && translations[lang]) {
+      linkEl.innerHTML = translations[lang];
+    }
+
+    const buttons = document.querySelectorAll<HTMLButtonElement>('.lang-switch-btn');
+    buttons.forEach((btn) => {
+      const isCurrent = btn.dataset.lang === lang;
+      if (isCurrent) {
+        btn.className =
+          'lang-switch-btn px-1.5 py-0.5 text-[10px] font-mono rounded transition-colors bg-brand-accent/20 text-brand-accent font-bold';
+      } else {
+        btn.className =
+          'lang-switch-btn px-1.5 py-0.5 text-[10px] font-mono rounded transition-colors text-slate-400 hover:text-white';
+      }
+    });
+
+    currentLangIndex = languages.indexOf(lang);
+  }
+
+  function initPill() {
+    const buttons = document.querySelectorAll<HTMLButtonElement>('.lang-switch-btn');
+    buttons.forEach((btn) => {
+      btn.addEventListener('click', (e) => {
+        e.preventDefault();
+        e.stopPropagation();
+        const lang = btn.dataset.lang;
+        if (lang) {
+          setLanguage(lang, true);
+        }
+      });
+    });
+
+    if (autoCycleTimer) {
+      clearInterval(autoCycleTimer);
+    }
+
+    autoCycleTimer = setInterval(() => {
+      currentLangIndex = (currentLangIndex + 1) % languages.length;
+      setLanguage(languages[currentLangIndex], false);
+    }, 6000);
+  }
+
+  initPill();
+  document.addEventListener('astro:page-load', initPill);
+</script>
